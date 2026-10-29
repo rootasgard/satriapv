@@ -1,36 +1,32 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SATRIA-PV Frontend
 
-## Getting Started
+Aplikasi dashboard web interaktif berbasis Next.js 16+ (App Router) dan TypeScript untuk visualisasi spasial iklim, pemodelan degradasi, visualizer 3D sel surya SHJ Three.js, dan perumusan kebijakan hilirisasi silika nasional di Indonesia.
 
-First, run the development server:
+## Struktur Komponen (`frontend/src/`)
+
+* `components/MapPicker.tsx`: Peta interaktif Leaflet.js dengan penanda stasiun preset kepulauan Indonesia dan klik koordinat geospasial real-time.
+* `components/WeatherCharts.tsx`: Grafik runtun waktu multi-parameter (UV-B, temperatur modul Faiman $T_m$, kelembapan relatif RH, dan iradiansi global GHI) menggunakan Recharts.
+* `components/LiveTraining.tsx`: Indikator status pelatihan machine learning on-demand, progress bar kalibrasi Bayesian Optuna, metrik evaluasi ($R^2$, MAE, RMSE), dan kurva penurunan loss function.
+* `components/Solar3DView.tsx`: Visualizer 3D prosedural tumpukan lapisan sel surya SHJ berbasis WebGL Three.js dengan penskalaan ketebalan dinamis sumbu Y sesuai hasil preskripsi, rotasi interaktif, dan exploded view toggle.
+* `components/XaiDashboard.tsx`: Display Explainable AI memuat grafik kontribusi fitur global SHAP dan aturan batas lokal LIME dengan verifikasi triangulasi termodinamika Arrhenius.
+* `components/PolicyPanel.tsx`: Panel rekomendasi kebijakan hilirisasi dinamis terintegrasi Kepmen ESDM No. 296K/2023, neraca cadangan silika regional (Tuban 175,9 juta ton, Kaltim, NTT), arahan strategis, dan faktor pengali nilai tambah ekonomi 25x.
+* `services/api.ts`: Client penarik data backend FastAPI dengan fallback resiliensi offline terkalibrasi.
+* `types/index.ts`: Definisi antarmuka TypeScript terstruktur.
+
+## Menjalankan Frontend
 
 ```bash
+cd frontend
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka peramban di `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Build Produksi
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+cd frontend
+npm run build
+npm run start
+```
