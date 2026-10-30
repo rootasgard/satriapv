@@ -93,31 +93,27 @@ satria-pv/
 
 ## 🚀 Panduan Instalasi & Menjalankan Sistem
 
-### 1. Menjalankan Backend (FastAPI)
+### Instalasi satu kali
+
+Pasang dependensi frontend dan backend:
+
 ```bash
-# Masuk ke direktori backend
-cd backend
-
-# Pasang dependensi Python
-pip install -r requirements.txt
-
-# Jalankan REST API Server
-python -m app.main --server --port 8000
-```
-Server berjalan di `http://localhost:8000` dengan Swagger UI di `http://localhost:8000/docs`.
-
-### 2. Menjalankan Frontend (Next.js)
-```bash
-# Masuk ke direktori frontend
 cd frontend
-
-# Pasang paket Node.js
 npm install
+cd ../backend
+pip install -r requirements.txt
+cd ..
+```
 
-# Jalankan development server
+### Menjalankan aplikasi
+
+Dari folder utama repositori, jalankan:
+
+```bash
 npm run dev
 ```
-Dashboard dapat diakses di peramban pada alamat `http://localhost:3000`.
+
+Perintah ini menjalankan frontend serta memulai backend FastAPI secara otomatis jika API belum aktif. Dashboard tersedia di `http://localhost:3000`, dan dokumentasi API di `http://localhost:8000/docs`. Tekan `Ctrl+C` untuk menghentikan proses development.
 
 ### 3. Eksekusi CLI Cepat
 ```bash

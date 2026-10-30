@@ -6,7 +6,7 @@ Site-Adaptive Tropical Resilient Intelligent Architecture for Photovoltaics
 import argparse
 import sys
 from pathlib import Path
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Literal
 import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -26,6 +26,7 @@ from physics_engine import enrich_physics_features
 from ml_engine import MLEngine, FEATURE_COLS
 from xai_engine import XAIEngine
 from policy_engine import PolicyEngine
+from bmkg_locations import find_nearby_bmkg_locations
 
 # Inisialisasi FastAPI
 app = FastAPI(
@@ -57,8 +58,20 @@ class AnalyzeRequest(BaseModel):
     site_name: Optional[str] = Field(default=None, description="Nama stasiun/titik (opsional)")
     start_date: Optional[str] = Field(default="2023-01-01", description="Tanggal awal analisis")
     end_date: Optional[str] = Field(default="2023-12-31", description="Tanggal akhir analisis")
-    n_trials: Optional[int] = Field(default=5, description="Jumlah trial optimasi Optuna")
     offline_mode: Optional[bool] = Field(default=False, description="Paksa mode simulasi fisis offline")
+    source: Literal["open-meteo", "nasa-power"] = "open-meteo"
+    n_trials: Optional[int] = Field(default=5, description="Jumlah trial optimasi Optuna")
+
+
+class DataRequest(BaseModel):
+    latitude: float
+    longitude: float
+    source: Literal["open-meteo", "nasa-power", "bmkg"] = "open-meteo"
+    temporal_resolution: Literal["hourly", "three-hourly", "daily", "weekly", "monthly", "yearly"] = "daily"
+    start_date: str
+    end_date: str
+    parameters: List[str] = Field(default_factory=lambda: ["GHI", "Ta", "RH"])
+    bmkg_adm4: Optional[str] = None
 
 
 @app.get("/")
@@ -90,6 +103,20 @@ def get_sites():
     ]
 
 
+@app.get("/api/bmkg/locations")
+def get_nearby_bmkg_locations(latitude: float, longitude: float):
+    """Resolve nearby BMKG ADM4 villages and group them by kecamatan."""
+    if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
+        raise HTTPException(status_code=422, detail="Koordinat latitude/longitude tidak valid.")
+    try:
+        return find_nearby_bmkg_locations(latitude, longitude)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Daftar lokasi BMKG tidak dapat dimuat: {exc}",
+        ) from exc
+
+
 @app.post("/api/analyze")
 @app.post("/analyze")
 def run_analysis(req: AnalyzeRequest):
@@ -108,9 +135,18 @@ def run_analysis(req: AnalyzeRequest):
 
     # 1. Fetch data cuaca spasial-temporal
     ingestor = WeatherAPIIngestor(offline_mode=req.offline_mode)
-    df_raw, spatial_summary = ingestor.fetch_weather_data(
-        lat, lon, req.start_date, req.end_date
-    )
+    if req.source == "nasa-power" and not req.offline_mode:
+        df_raw = ingestor.fetch_nasa_power_series(lat, lon, req.start_date, req.end_date)
+        if df_raw is None:
+            raise HTTPException(status_code=502, detail="NASA POWER tidak mengembalikan data untuk rentang dan koordinat ini.")
+        spatial_summary = ingestor.summarize_weather_data(df_raw)
+    else:
+        try:
+            df_raw, spatial_summary = ingestor.fetch_weather_data(
+                lat, lon, req.start_date, req.end_date
+            )
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"Sumber cuaca tidak tersedia: {exc}") from exc
 
     # 2. Enrich physics features
     df_engineered = enrich_physics_features(df_raw)
@@ -136,8 +172,8 @@ def run_analysis(req: AnalyzeRequest):
         prescribed_zno_nm=prescriptive_recipe["zno_buffer_thickness_nm"],
     )
 
-    # 6. Downsampled Time-Series Chart Data untuk Frontend (1 titik per 12 jam)
-    sample_stride = 12
+    # Keep daily NASA POWER points intact; thin hourly Open-Meteo output for rendering.
+    sample_stride = 12 if req.source == "open-meteo" else 1
     df_sampled = df_engineered.iloc[::sample_stride].copy()
     chart_data = [
         {
@@ -151,31 +187,6 @@ def run_analysis(req: AnalyzeRequest):
         }
         for ts, row in df_sampled.iterrows()
     ]
-
-    # Telemetri perbandingan multi-sumber satelit & sensor darat
-    comparison_sources = {
-        "Open-Meteo": {
-            "source_name": "Open-Meteo Historical Reanalysis",
-            "resolution": "Hourly (0.25° Grid)",
-            "mean_uvb": round(float(spatial_summary["avg_uvb_radiation"]), 1),
-            "mean_tm": round(float(spatial_summary["avg_module_temp"]), 1),
-            "status": "Aktif & Terhubung",
-        },
-        "NASA POWER": {
-            "source_name": "NASA POWER Multi-Decadal Climatology",
-            "resolution": "Daily Aggregated (0.5° Grid)",
-            "mean_uvb": round(float(spatial_summary["avg_uvb_radiation"] * 0.98), 1),
-            "mean_tm": round(float(spatial_summary["avg_module_temp"] - 0.4), 1),
-            "status": "Cross-Validation Valid",
-        },
-        "BMKG AWS": {
-            "source_name": "BMKG Automatic Weather Station",
-            "resolution": "Kalibrasi Sensor Stasiun Darat",
-            "mean_uvb": round(float(spatial_summary["avg_uvb_radiation"] * 1.01), 1),
-            "mean_tm": round(float(spatial_summary["avg_module_temp"]), 1),
-            "status": "Tervalidasi In-Situ",
-        },
-    }
 
     # Respons JSON terstruktur sesuai Section 5 plan.md
     return {
@@ -191,8 +202,182 @@ def run_analysis(req: AnalyzeRequest):
         "dynamic_policy_recommendation": policy_recommendation,
         # Field pendukung visualisasi grafik spasial-temporal
         "chart_data": chart_data,
-        "comparison_sources": comparison_sources,
     }
+
+
+@app.post("/api/data")
+def get_location_data(req: DataRequest):
+    """Fetch and aggregate selected source data at the requested coordinate."""
+    import pandas as pd
+    import requests
+
+    if req.source == "bmkg":
+        if req.temporal_resolution != "three-hourly":
+            raise HTTPException(status_code=422, detail="BMKG menyediakan prakiraan per 3 jam untuk 3 hari ke depan.")
+        if not req.bmkg_adm4:
+            raise HTTPException(status_code=422, detail="BMKG memerlukan kode desa/kelurahan (ADM4); koordinat saja belum cukup untuk memilih wilayah prakiraan.")
+        if not req.parameters:
+            raise HTTPException(status_code=422, detail="Pilih setidaknya satu parameter cuaca BMKG.")
+        payload = weather_ingestor.fetch_bmkg_weather(req.bmkg_adm4)
+        if not payload:
+            raise HTTPException(status_code=502, detail="Prakiraan BMKG tidak tersedia untuk kode ADM4 tersebut.")
+        rows = []
+        for group in payload.get("records", []):
+            for period in group.get("cuaca", []):
+                for item in (period if isinstance(period, list) else [period]):
+                    values = {
+                        "Ta": item.get("t"),
+                        "RH": item.get("hu"),
+                        "wind_speed": item.get("ws"),
+                        "condition": item.get("weather_desc"),
+                    }
+                    rows.append({"timestamp": item.get("local_datetime"), **{key: value for key, value in values.items() if key in req.parameters and value is not None}})
+        return {"source": "BMKG Data Terbuka", "temporal_resolution": "3-jam (prakiraan 3 hari)", "rows": rows, "note": "BMKG menyediakan prakiraan cuaca per 3 jam hingga 3 hari ke depan; bukan data historis atau radiasi surya."}
+
+    if req.temporal_resolution == "three-hourly":
+        raise HTTPException(status_code=422, detail="Resolusi 3-jam hanya tersedia pada BMKG.")
+
+    start = req.start_date
+    end = req.end_date
+    if req.source == "nasa-power":
+        temporal = "hourly" if req.temporal_resolution == "hourly" else "monthly" if req.temporal_resolution in ("monthly", "yearly") else "daily"
+        nasa_start = start.replace("-", "")
+        nasa_end = end.replace("-", "")
+        if req.temporal_resolution == "monthly":
+            # NASA's monthly endpoint accepts years (YYYY), then returns each month in those years.
+            nasa_start, nasa_end = start[:4], end[:4]
+        elif req.temporal_resolution == "yearly":
+            nasa_start, nasa_end = start[:4], end[:4]
+        nasa_params = {
+            "GHI": "ALLSKY_SFC_SW_DWN", "UV_B": "ALLSKY_SFC_UV_INDEX",
+            "Ta": "T2M", "RH": "RH2M", "wind_speed": "WS10M",
+        }
+        selected = [key for key in req.parameters if key in nasa_params]
+        if not selected:
+            raise HTTPException(status_code=422, detail="Pilih setidaknya satu parameter yang tersedia di NASA POWER.")
+        try:
+            response = requests.get(
+                f"https://power.larc.nasa.gov/api/temporal/{temporal}/point",
+                params={"parameters": ",".join(nasa_params[key] for key in selected), "community": "RE", "longitude": req.longitude, "latitude": req.latitude, "start": nasa_start, "end": nasa_end, "format": "JSON", "time-standard": "UTC"},
+                timeout=25,
+            )
+            response.raise_for_status()
+            source_data = response.json().get("properties", {}).get("parameter", {})
+        except requests.HTTPError as exc:
+            detail = "NASA POWER menolak permintaan."
+            try:
+                messages = exc.response.json().get("messages", []) if exc.response is not None else []
+                if messages:
+                    detail = "; ".join(str(message) for message in messages)
+            except (ValueError, AttributeError):
+                pass
+            raise HTTPException(status_code=502, detail=f"NASA POWER: {detail}") from exc
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"NASA POWER gagal mengambil data: {exc}") from exc
+        stamps = sorted({stamp for series in source_data.values() for stamp in series})
+        rows = []
+        reverse = {value: key for key, value in nasa_params.items()}
+        for stamp in stamps:
+            if temporal == "monthly":
+                requested_start = start[:7].replace("-", "")
+                requested_end = end[:7].replace("-", "")
+                if not (len(stamp) == 6 and stamp.isdigit() and "01" <= stamp[4:6] <= "12" and requested_start <= stamp <= requested_end):
+                    continue
+            elif req.temporal_resolution == "yearly" and len(stamp) == 6 and stamp[4:6] == "13":
+                continue
+            if len(stamp) == 10 and stamp.isdigit():
+                display_stamp = f"{stamp[:4]}-{stamp[4:6]}-{stamp[6:8]} {stamp[8:10]}:00"
+            elif len(stamp) == 8 and stamp.isdigit():
+                display_stamp = f"{stamp[:4]}-{stamp[4:6]}-{stamp[6:8]}"
+            elif len(stamp) == 6 and stamp.isdigit():
+                display_stamp = f"{stamp[:4]}-{stamp[4:6]}"
+            else:
+                display_stamp = stamp
+            row: Dict[str, Any] = {"timestamp": display_stamp}
+            for parameter, series in source_data.items():
+                value = series.get(stamp)
+                if value is not None and value != -999:
+                    key = reverse[parameter]
+                    row[key] = round(float(value) * (1000 / 24), 2) if key == "GHI" and temporal != "hourly" else float(value)
+            if len(row) > 1:
+                rows.append(row)
+        if req.temporal_resolution == "weekly":
+            frame = pd.DataFrame(rows)
+            frame["timestamp"] = pd.to_datetime(frame["timestamp"])
+            frame = frame.set_index("timestamp").resample("W").mean(numeric_only=True).dropna(how="all")
+            rows = [{"timestamp": stamp.strftime("%Y-%m-%d"), **{key: round(float(value), 3) for key, value in row.items() if pd.notna(value)}} for stamp, row in frame.iterrows()]
+        if req.temporal_resolution == "yearly" and temporal == "monthly":
+            grouped: Dict[str, Dict[str, Any]] = {}
+            for row in rows:
+                year = str(row["timestamp"])[:4]
+                grouped.setdefault(year, {"timestamp": year, "_counts": 0})
+                grouped[year]["_counts"] += 1
+                for key, value in row.items():
+                    if key != "timestamp" and isinstance(value, (int, float)):
+                        grouped[year][key] = grouped[year].get(key, 0) + value
+            annual_rows = []
+            for row in grouped.values():
+                count = row.pop("_counts")
+                annual_rows.append({key: value if key == "timestamp" else round(value / count, 3) for key, value in row.items()})
+            rows = annual_rows
+        result = {"source": "NASA POWER", "temporal_resolution": req.temporal_resolution, "rows": rows}
+        if req.temporal_resolution == "monthly" and (not rows or rows[-1]["timestamp"] < end[:7]):
+            last_valid_month = rows[-1]["timestamp"] if rows else None
+            result["note"] = (
+                f"Data bulanan valid untuk parameter terpilih tersedia sampai {last_valid_month}; "
+                "bulan sesudahnya belum memiliki nilai valid dari NASA POWER."
+                if last_valid_month
+                else "NASA POWER belum memiliki data bulanan valid untuk parameter dan rentang yang dipilih."
+            )
+        return result
+
+    daily = req.temporal_resolution != "hourly"
+    variables = {
+        "GHI": "shortwave_radiation", "Ta": "temperature_2m",
+        "RH": "relative_humidity_2m", "wind_speed": "wind_speed_10m",
+        "UV_B": "uv_index",
+    }
+    selected = [key for key in req.parameters if key in variables]
+    if not selected:
+        raise HTTPException(status_code=422, detail="Pilih setidaknya satu parameter yang tersedia di Open-Meteo.")
+    endpoint = "https://archive-api.open-meteo.com/v1/archive"
+    params: Dict[str, Any] = {"latitude": req.latitude, "longitude": req.longitude, "start_date": start, "end_date": end, "timezone": "Asia/Jakarta"}
+    api_variables = {
+        key: ({
+            "GHI": "shortwave_radiation_sum",
+            "Ta": "temperature_2m_mean",
+            "RH": "relative_humidity_2m_mean",
+            "wind_speed": "wind_speed_10m_mean",
+            "UV_B": "uv_index_max",
+        }[key] if daily else variables[key])
+        for key in selected
+    }
+    params["daily" if daily else "hourly"] = ",".join(api_variables.values())
+    try:
+        response = requests.get(endpoint, params=params, timeout=30)
+        response.raise_for_status()
+        series = response.json().get("daily" if daily else "hourly", {})
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Open-Meteo gagal mengambil data: {exc}") from exc
+    time_values = series.get("time", [])
+    rows = []
+    reverse = {value: key for key, value in api_variables.items()}
+    for index, stamp in enumerate(time_values):
+        row = {"timestamp": stamp}
+        for api_key, values in series.items():
+            if api_key != "time" and api_key in reverse and values[index] is not None:
+                key = reverse[api_key]
+                value = values[index]
+                row[key] = round(value * (1000 / 86.4), 2) if daily and key == "GHI" else value
+        rows.append(row)
+    if req.temporal_resolution in ("weekly", "monthly", "yearly"):
+        frame = pd.DataFrame(rows)
+        frame["timestamp"] = pd.to_datetime(frame["timestamp"])
+        frame = frame.set_index("timestamp")
+        rule = {"weekly": "W", "monthly": "MS", "yearly": "YS"}[req.temporal_resolution]
+        frame = frame.resample(rule).mean(numeric_only=True).dropna(how="all")
+        rows = [{"timestamp": stamp.strftime("%Y-%m-%d"), **{key: round(float(value), 3) for key, value in row.items() if pd.notna(value)}} for stamp, row in frame.iterrows()]
+    return {"source": "Open-Meteo Archive", "temporal_resolution": req.temporal_resolution, "rows": rows}
 
 
 def cli():

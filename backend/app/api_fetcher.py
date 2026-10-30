@@ -193,6 +193,62 @@ class WeatherAPIIngestor:
             pass
         return None
 
+    def fetch_nasa_power_series(
+        self,
+        lat: float,
+        lon: float,
+        start_date: str = "2023-01-01",
+        end_date: str = "2023-12-31",
+    ) -> Optional[pd.DataFrame]:
+        """Fetch a location-specific NASA POWER daily time series."""
+        try:
+            response = requests.get(
+                "https://power.larc.nasa.gov/api/temporal/daily/point",
+                params={
+                    "parameters": "ALLSKY_SFC_SW_DWN,ALLSKY_SFC_UV_INDEX,T2M,RH2M,WS10M",
+                    "community": "RE",
+                    "longitude": lon,
+                    "latitude": lat,
+                    "start": start_date.replace("-", ""),
+                    "end": end_date.replace("-", ""),
+                    "format": "JSON",
+                    "time-standard": "UTC",
+                },
+                timeout=20,
+            )
+            response.raise_for_status()
+            parameters = response.json().get("properties", {}).get("parameter", {})
+            ghi = parameters.get("ALLSKY_SFC_SW_DWN", {})
+            ta = parameters.get("T2M", {})
+            rh = parameters.get("RH2M", {})
+            uv = parameters.get("ALLSKY_SFC_UV_INDEX", {})
+            wind = parameters.get("WS10M", {})
+            dates = sorted(set(ghi) & set(ta) & set(rh))
+            if not dates:
+                return None
+            frame = pd.DataFrame({
+                "timestamp": pd.to_datetime(dates, format="%Y%m%d"),
+                "GHI": [float(ghi[d]) * (1000 / 24) for d in dates],
+                "Ta": [float(ta[d]) for d in dates],
+                "RH": [float(rh[d]) for d in dates],
+                "wind_speed": [float(wind.get(d, 1.0)) for d in dates],
+                "UV_B": [float(uv.get(d, 0.0)) * 0.025 for d in dates],
+            }).set_index("timestamp")
+            return frame.replace([-999, -999.0], np.nan).dropna()
+        except Exception:
+            return None
+
+    @staticmethod
+    def summarize_weather_data(df: pd.DataFrame) -> Dict[str, float]:
+        """Summarize measured or reanalysis rows without a location preset."""
+        ghi_mean = float(df["GHI"].mean())
+        ta_mean = float(df["Ta"].mean())
+        return {
+            "avg_uvb_radiation": float(np.round(np.clip(df["UV_B"].mean() * 3.6 * 24 * 0.95, 0, 200), 1)),
+            "avg_module_temp": float(np.round(ta_mean + 25 * (ghi_mean / 800), 1)),
+            "avg_humidity": float(np.round(df["RH"].mean(), 1)),
+        }
+
     def fetch_bmkg_weather(
         self,
         adm4_code: str = "31.71.03.1001",
@@ -236,21 +292,12 @@ class WeatherAPIIngestor:
 
         # 2. Fallback ke sintesis fisis presisi tinggi jika offline
         if df is None:
+            if not self.offline_mode:
+                raise RuntimeError("Open-Meteo tidak mengembalikan data; tidak ada data sintetis yang digunakan.")
             df = self._simulate_tropical_weather(lat, lon, start_date, end_date)
 
         # Ringkasan spasial-temporal
-        daily_uvb_kj = float(df["UV_B"].mean() * 3.6 * 24.0)
-        avg_uvb = float(np.round(np.clip(daily_uvb_kj * 0.95, 80.0, 160.0), 1))
-        avg_tm = float(np.round(df["Ta"].mean() + 25.0 * (df["GHI"].mean() / 800.0), 1))
-        avg_humidity = float(np.round(df["RH"].mean(), 1))
-
-        summary = {
-            "avg_uvb_radiation": avg_uvb,
-            "avg_module_temp": avg_tm,
-            "avg_humidity": avg_humidity,
-        }
-
-        return df, summary
+        return df, self.summarize_weather_data(df)
 
     def _simulate_tropical_weather(
         self, lat: float, lon: float, start_date: str, end_date: str

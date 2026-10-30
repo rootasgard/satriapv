@@ -28,6 +28,10 @@ python -m app.main --server --port 8000
 Dokumentasi interaktif OpenAPI/Swagger dapat diakses di:
 `http://localhost:8000/docs`
 
+Saat sumber **BMKG Data Terbuka** dipilih, endpoint `/api/bmkg/locations` mencari desa/kelurahan terdekat dari koordinat dan mengelompokkannya menurut kecamatan. Indeks koordinat diunduh sekali saat pertama digunakan ke direktori temporary sistem (sekitar 23 MB), lalu dipakai ulang. Untuk menyediakan file sendiri, atur `SATRIAPV_BMKG_LOCATION_DB` ke path SQLite yang kompatibel. Database lokasi berasal dari proyek [rafiyq/wilayah](https://github.com/rafiyq/wilayah), yang mencantumkan data administrasi Kemendagri dan koordinat BIG serta lisensi MIT.
+
+BMKG hanya menyediakan prakiraan tiga jam untuk tiga hari ke depan di tingkat desa/kelurahan (ADM4). Pilih kecamatan sekitar titik, lalu desa/kelurahan yang akan dipakai untuk permintaan prakiraan. Pilihan lokasi memakai centroid desa terdekat, bukan pemeriksaan batas poligon.
+
 ## Menjalankan Analisis via CLI
 
 ```bash

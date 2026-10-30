@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { PrescriptiveMaterialRecipe } from "@/types";
-import { Layers, Eye, RotateCw, Sparkles, CheckCircle, ShieldCheck } from "lucide-react";
+import { Layers, Eye, RotateCw, Sparkles, CheckCircle, ShieldCheck, ScanEye } from "lucide-react";
 
 interface Solar3DViewProps {
   recipe?: PrescriptiveMaterialRecipe;
@@ -36,6 +36,7 @@ export function Solar3DView({
   const [exploded, setExploded] = useState<boolean>(false);
   const [selectedLayerId, setSelectedLayerId] = useState<string>("zno_buffer");
   const [autoRotate, setAutoRotate] = useState<boolean>(true);
+  const [xray, setXray] = useState<boolean>(true);
 
   // Perhitungan ketebalan sub-lapisan TCO berdasarkan preskripsi backend
   const znoThick = recipe.zno_buffer_thickness_nm || 12;
@@ -213,8 +214,11 @@ export function Solar3DView({
         color: layer.color,
         roughness: 0.35,
         metalness: layer.id.startsWith("ag") ? 0.8 : 0.2,
-        transparent: layer.opacity < 1.0,
-        opacity: layer.opacity,
+        transparent: xray || layer.opacity < 1.0,
+        opacity: xray ? Math.min(layer.opacity, 0.38) : layer.opacity,
+        emissive: xray || layer.id === selectedLayerId ? layer.color : 0x000000,
+        emissiveIntensity: xray ? (layer.id === selectedLayerId ? 0.55 : 0.2) : layer.id === selectedLayerId ? 0.2 : 0,
+        depthWrite: !xray,
       });
 
       const mesh = new THREE.Mesh(geom, mat);
@@ -295,7 +299,7 @@ export function Solar3DView({
       window.removeEventListener("resize", handleResize);
       renderer.dispose();
     };
-  }, [exploded, recipe.total_tco_thickness_nm, recipe.zno_buffer_thickness_nm, autoRotate]);
+  }, [exploded, recipe.total_tco_thickness_nm, recipe.zno_buffer_thickness_nm, autoRotate, xray, selectedLayerId]);
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col gap-4">
@@ -315,6 +319,14 @@ export function Solar3DView({
 
         {/* Kontrol Interaktif */}
         <div className="flex items-center gap-2">
+          <button
+            onClick={() => setXray((value) => !value)}
+            className={`px-3 py-1 rounded-md text-xs font-medium border transition-colors flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400 ${xray ? "bg-cyan-500/15 text-cyan-200 border-cyan-400/40" : "bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700"}`}
+            aria-pressed={xray}
+          >
+            <ScanEye className="w-3.5 h-3.5" />
+            {xray ? "X-ray aktif" : "Aktifkan X-ray"}
+          </button>
           <button
             onClick={() => setExploded((prev) => !prev)}
             className={`px-3 py-1 rounded-md text-xs font-medium border transition-colors flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400 ${
@@ -363,38 +375,39 @@ export function Solar3DView({
         </div>
       </div>
 
-      {/* Kontainer Kanvas WebGL 3D */}
-      <div className="relative w-full h-[320px] bg-slate-950 rounded-lg overflow-hidden border border-slate-800/80">
-        <canvas ref={canvasRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
-
-        <div className="absolute top-3 left-3 bg-slate-950/80 backdrop-blur-sm px-2.5 py-1 rounded text-[11px] text-slate-300 border border-slate-800 pointer-events-none">
-          Klik & seret mouse untuk memutar sudut pandang 3D
+      {/* Model dan legenda yang selalu terlihat */}
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.72fr)]">
+        <div className="relative h-[320px] w-full overflow-hidden rounded-lg border border-slate-800/80 bg-slate-950">
+          <canvas ref={canvasRef} className="h-full w-full cursor-grab active:cursor-grabbing" />
+          <div className="pointer-events-none absolute left-3 top-3 rounded border border-slate-800 bg-slate-950/80 px-2.5 py-1 text-[11px] text-slate-300 backdrop-blur-sm">
+            Klik & seret untuk memutar model. Pilih lapisan pada legenda untuk menyorotnya.
+          </div>
         </div>
+
+        <section className="rounded-lg border border-slate-800 bg-slate-950/70 p-3" aria-label="Legenda warna dan nilai lapisan SHJ">
+          <div className="mb-2 flex items-start justify-between gap-2">
+            <div><h3 className="text-xs font-semibold text-slate-100">Legenda lapisan SHJ</h3><p className="mt-0.5 text-[10px] text-slate-500">Warna sama dengan material pada model 3D</p></div>
+            <span className="shrink-0 rounded border border-cyan-400/20 bg-cyan-400/10 px-1.5 py-0.5 text-[10px] text-cyan-200">{xray ? "X-ray" : "Warna material"}</span>
+          </div>
+          <div className="max-h-[264px] space-y-1 overflow-y-auto pr-1">
+            {layers.map((layer, index) => (
+              <button key={layer.id} type="button" onClick={() => setSelectedLayerId(layer.id)} aria-pressed={selectedLayerId === layer.id} className={`flex min-h-10 w-full items-center gap-2 rounded-md border px-2 text-left transition-colors focus:outline-none focus:ring-2 focus:ring-amber-400 ${selectedLayerId === layer.id ? "border-amber-400/50 bg-slate-800" : "border-transparent hover:border-slate-700 hover:bg-slate-900"}`}>
+                <span className="h-4 w-4 shrink-0 rounded-sm border border-white/30" style={{ backgroundColor: `#${layer.color.toString(16).padStart(6, "0")}` }} aria-hidden="true" />
+                <span className="min-w-0 flex-1"><span className="block truncate text-[10px] font-medium text-slate-200">{index + 1}. {layer.name}</span><span className="block truncate text-[10px] text-slate-500">{layer.material}</span></span>
+                <span className="shrink-0 font-mono text-[10px] font-semibold text-amber-300">{layer.actualThickness}</span>
+              </button>
+            ))}
+          </div>
+        </section>
       </div>
 
       {/* Seleksi & Inspeksi Lapisan Spesifik */}
       <div className="bg-slate-950/80 rounded-lg p-3.5 border border-slate-800">
-        <div className="text-xs text-slate-400 font-medium mb-2">Pilih Lapisan untuk Detail Fisis:</div>
-        <div className="flex flex-wrap gap-1.5 mb-3">
-          {layers.map((l) => (
-            <button
-              key={l.id}
-              onClick={() => setSelectedLayerId(l.id)}
-              className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors border focus:outline-none focus:ring-1 focus:ring-amber-400 ${
-                selectedLayerId === l.id
-                  ? "bg-amber-500 text-slate-950 font-bold border-amber-400"
-                  : "bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800"
-              }`}
-            >
-              {l.name}
-            </button>
-          ))}
-        </div>
-
         {/* Kartu Informasi Lapisan yang Dipilih */}
         <div className="bg-slate-900 p-3 rounded-md border border-slate-800 text-xs flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-slate-100 text-sm flex items-center gap-1.5">
+              <span className="h-3.5 w-3.5 rounded-sm border border-white/30" style={{ backgroundColor: `#${selectedLayer.color.toString(16).padStart(6, "0")}` }} aria-hidden="true" />
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
               {selectedLayer.name}
             </span>

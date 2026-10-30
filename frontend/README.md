@@ -21,7 +21,11 @@ npm install
 npm run dev
 ```
 
-Buka peramban di `http://localhost:3000`.
+Perintah development memeriksa API, lalu menjalankan backend FastAPI dari folder `backend` jika belum aktif. Backend memakai Python lokal yang tersedia di `PATH`; dependensinya perlu dipasang satu kali dengan `pip install -r backend/requirements.txt` dari root repositori. Tidak ada virtual environment Python yang dibuat di dalam proyek.
+
+Jika Python tidak terdeteksi otomatis, set `PYTHON_EXECUTABLE` ke path interpreter lokal sebelum menjalankan `npm run dev`.
+
+Buka peramban di `http://localhost:3000`. Hentikan frontend dan backend yang dikelola launcher dengan `Ctrl+C`.
 
 ## Build Produksi
 
