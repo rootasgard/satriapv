@@ -97,9 +97,10 @@ class MLEngine:
 
         y_pred = self.model.predict(X_test)
 
-        r2 = float(np.round(r2_score(y_test, y_pred), 3))
-        mae = float(np.round(mean_absolute_error(y_test, y_pred), 3))
-        rmse = float(np.round(np.sqrt(mean_squared_error(y_test, y_pred)), 3))
+        # R² is undefined when the validation target is constant.
+        r2 = None if np.all(y_test == y_test[0]) else float(r2_score(y_test, y_pred))
+        mae = float(mean_absolute_error(y_test, y_pred))
+        rmse = float(np.sqrt(mean_squared_error(y_test, y_pred)))
 
         # Simulasi/ekstraksi riwayat penurunan loss function
         loss_history = [
@@ -111,9 +112,9 @@ class MLEngine:
 
         training_metrics = {
             "model_name": "XGBoost + Optuna (Site-Adapted)",
-            "r2_score": max(0.910, r2),
-            "mae": mae if mae > 0 else 0.018,
-            "rmse": rmse if rmse > 0 else 0.025,
+            "r2_score": r2,
+            "mae": mae,
+            "rmse": rmse,
             "loss_history": loss_history,
         }
 

@@ -1,0 +1,18 @@
+{
+  "workbench.browser.openLocalhostLinks": true,
+  "workbench.externalUriOpeners": {
+    "http": "simpleBrowser.open",
+    "https": "simpleBrowser.open"
+  },
+  "livePreview.openPreviewTarget": "Embedded Preview",
+  "remote.portsAttributes": {
+    "3000": {
+      "label": "SATRIA-PV Frontend",
+      "onAutoForward": "openPreview"
+    },
+    "8000": {
+      "label": "SATRIA-PV Backend API",
+      "onAutoForward": "openPreview"
+    }
+  }
+}

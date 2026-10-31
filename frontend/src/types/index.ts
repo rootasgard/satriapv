@@ -12,7 +12,7 @@ export interface SpatialTemporalSummary {
 
 export interface TrainingMetrics {
   model_name: string;
-  r2_score: number;
+  r2_score: number | null;
   mae: number;
   rmse: number;
   loss_history: number[];

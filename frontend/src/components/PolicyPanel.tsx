@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { DynamicPolicyRecommendation } from "@/types";
-import { FileText, TrendingUp, Building2, Shield, Download, Check, ExternalLink } from "lucide-react";
+import { Building2, Shield, Download, Check } from "lucide-react";
 
 interface PolicyPanelProps {
   policy?: DynamicPolicyRecommendation;
@@ -50,100 +50,91 @@ export function PolicyPanel({
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col gap-4">
+    <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900 dark:shadow-xl flex flex-col gap-4">
       {/* Header Panel Kebijakan */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-800">
         <div className="flex items-center gap-2">
-          <Building2 className="w-5 h-5 text-amber-400" />
+          <div className="grid h-8 w-8 place-items-center rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-500 dark:text-amber-400">
+            <Building2 className="w-4 h-4" />
+          </div>
           <div>
-            <h2 className="text-sm font-semibold text-slate-100 uppercase tracking-wider">
+            <h2 className="text-sm font-bold tracking-tight text-slate-900 uppercase dark:text-slate-100 sm:text-base">
               Rekomendasi Kebijakan Hilirisasi Silika Dinamis
             </h2>
-            <p className="text-xs text-slate-400">
-              Integrasi Neraca Cadangan Pasir Silika & Kerangka Regulasi Hilirisasi Energi Nasional
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Integrasi Rantai Pasok Pasir Kuarsa Nasional Menjadi Solar-Grade Silicon (SoG-Si)
             </p>
           </div>
         </div>
 
-        {/* Tombol Ekspor Laporan Kebijakan */}
         <button
           onClick={handleExportPolicy}
-          className="px-3 py-1.5 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold flex items-center gap-1.5 transition-colors focus:outline-none focus:ring-2 focus:ring-amber-300"
-          aria-label="Unduh Rekomendasi Kebijakan Format JSON"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs hover:bg-amber-400 transition-all active:scale-95 focus:outline-none focus:ring-2 focus:ring-amber-400"
+          aria-label="Unduh Berkas Rekomendasi Kebijakan"
         >
           {downloaded ? (
             <>
-              <Check className="w-3.5 h-3.5" /> Berhasil Diunduh
+              <Check className="w-3.5 h-3.5" /> Terunduh
             </>
           ) : (
             <>
-              <Download className="w-3.5 h-3.5" /> Unduh Dokumen Kebijakan
+              <Download className="w-3.5 h-3.5" /> Unduh Dokumen (JSON)
             </>
           )}
         </button>
       </div>
 
-      {/* Grid Informasi Kebijakan & Rantai Pasok */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-        {/* Kartu 1: Landasan Regulasi */}
-        <div className="bg-slate-950/70 border border-slate-800 rounded-lg p-3.5 flex flex-col gap-1.5">
-          <span className="text-[11px] font-medium text-slate-400 flex items-center gap-1.5">
-            <Shield className="w-3.5 h-3.5 text-cyan-400" />
-            Landasan Kebijakan & Regulasi
-          </span>
-          <div className="font-semibold text-slate-100 text-xs mt-1 leading-snug">
+      {/* Grid Informasi Regulasi & Rantai Pasok */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div className="bg-slate-50 p-3.5 rounded-lg border border-slate-200 dark:bg-slate-950/70 dark:border-slate-800 flex flex-col gap-1.5">
+          <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider">
+            <Shield className="w-3.5 h-3.5 text-amber-500" /> Kerangka Kebijakan Nasional
+          </div>
+          <p className="font-bold text-slate-900 text-xs sm:text-sm leading-snug dark:text-slate-100">
             {policy.policy_framework}
-          </div>
-          <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-            Menegaskan pasir kuarsa/silika sebagai komoditas mineral non-logam kritis strategis
-            nasional untuk kemandirian industri fotovoltaik.
           </p>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+            Penetapan komoditas pasir kuarsa sebagai mineral bukan logam berstatus strategis nasional.
+          </span>
         </div>
 
-        {/* Kartu 2: Sumber Pasokan Pasir Silika */}
-        <div className="bg-slate-950/70 border border-slate-800 rounded-lg p-3.5 flex flex-col gap-1.5">
-          <span className="text-[11px] font-medium text-slate-400 flex items-center gap-1.5">
-            <FileText className="w-3.5 h-3.5 text-amber-400" />
-            Pasokan Bahan Baku Regional
-          </span>
-          <div className="font-semibold text-amber-300 text-xs mt-1 leading-snug">
+        <div className="bg-slate-50 p-3.5 rounded-lg border border-slate-200 dark:bg-slate-950/70 dark:border-slate-800 flex flex-col gap-1.5">
+          <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider">
+            <Building2 className="w-3.5 h-3.5 text-emerald-500" /> Sumber Alokasi Bahan Baku Terdekat
+          </div>
+          <p className="font-bold text-emerald-700 text-xs sm:text-sm leading-snug dark:text-emerald-400">
             {policy.silica_supply_source}
-          </div>
-          <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-            Menghubungkan pusat pembangkit energi surya dengan klaster pertambangan kuarsa terdekat
-            guna meminimalkan jejak karbon logistik rantai pasok.
           </p>
-        </div>
-
-        {/* Kartu 3: Nilai Tambah Ekonomi */}
-        <div className="bg-slate-950/70 border border-slate-800 rounded-lg p-3.5 flex flex-col gap-1.5">
-          <span className="text-[11px] font-medium text-slate-400 flex items-center gap-1.5">
-            <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
-            Faktor Pengali Nilai Tambah
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+            Menghubungkan titik instalasi PLTS dengan potensi cadangan silika kuarsa terverifikasi terdekat.
           </span>
-          <div className="text-2xl font-mono font-bold text-emerald-400 mt-0.5">
-            {policy.economic_value_added_multiplier}
-          </div>
-          <p className="text-[11px] text-slate-400 leading-relaxed">
-            Peningkatan nilai ekonomi komoditas dari pasir silika mentah menjadi solar-grade silicon
-            dan sel surya SHJ berdaya tahan tropis tinggi.
-          </p>
         </div>
       </div>
 
-      {/* Box Tindakan Strategis Regional */}
-      <div className="bg-slate-950/90 border border-amber-500/30 rounded-lg p-4 flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-          <h3 className="text-xs font-semibold text-amber-300 uppercase tracking-wider">
-            Arahan Tindakan Strategis Alokasi Industri di {regionName}
+      {/* Highlight Box Nilai Tambah Ekonomi */}
+      <div className="bg-amber-500/10 border border-amber-500/25 rounded-lg p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-400">
+            Faktor Pengali Nilai Tambah Ekonomi Nasional
           </h3>
+          <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+            Peningkatan nilai ekonomi dari pasir kuarsa mentah menjadi sel surya SHJ efisiensi tinggi
+          </p>
         </div>
-        <p className="text-xs text-slate-200 leading-relaxed font-sans">
+        <div className="text-2xl font-mono font-extrabold text-amber-700 dark:text-amber-300">
+          {policy.economic_value_added_multiplier}
+        </div>
+      </div>
+
+      {/* Tindakan Strategis Preskriptif */}
+      <div className="bg-slate-50 p-3.5 rounded-lg border border-slate-200 dark:bg-slate-950/70 dark:border-slate-800">
+        <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5 dark:text-slate-200">
+          Tindakan Strategis Lapangan:
+        </h3>
+        <p className="text-xs text-slate-700 leading-relaxed dark:text-slate-300">
           {policy.strategic_action}
         </p>
       </div>
     </div>
   );
 }
-

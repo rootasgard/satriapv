@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { PrescriptiveMaterialRecipe } from "@/types";
 import { Layers, Eye, RotateCw, Sparkles, CheckCircle, ShieldCheck, ScanEye } from "lucide-react";
+import { useTheme } from "@/context/ThemeContext";
 
 interface Solar3DViewProps {
   recipe?: PrescriptiveMaterialRecipe;
@@ -32,6 +33,9 @@ export function Solar3DView({
     indium_saving_percent: 14.0,
   },
 }: Solar3DViewProps) {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
+
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [exploded, setExploded] = useState<boolean>(false);
   const [selectedLayerId, setSelectedLayerId] = useState<string>("zno_buffer");
@@ -62,20 +66,20 @@ export function Solar3DView({
       material: `Indium Tin Oxide (${topItoThick} nm)`,
       actualThickness: `${topItoThick} nm`,
       visualThickness: Math.max(0.08, (topItoThick / 70) * 0.25),
-      color: 0x38bdf8,
+      color: 0x0284c7,
       opacity: 0.85,
-      role: "Lapisan anti-refleksi optik dan konduktivitas lateral jendela emiter.",
+      role: "Lapisan konduktif transparan depan; meminimalkan rugi resistansi lembaran (sheet resistance).",
       isPrescribed: true,
     },
     {
       id: "zno_buffer",
-      name: "Intermediate ZnO Buffer Layer",
+      name: "Protective Buffer Layer (ZnO)",
       material: `Zinc Oxide Buffer (${znoThick} nm)`,
       actualThickness: `${znoThick} nm`,
-      visualThickness: Math.max(0.06, (znoThick / 70) * 0.28),
+      visualThickness: Math.max(0.08, (znoThick / 70) * 0.35),
       color: 0x10b981,
-      opacity: 0.95,
-      role: `Penyerap bombardment ion saat sputtering, peredam kelembapan tropis, dan menghemat konsumsi Indium sebesar ${recipe.indium_saving_percent}%.`,
+      opacity: 0.9,
+      role: `Penyerap radiasi spektrum UV-B berenergi tinggi untuk mencegah fotodegradasi antarmuka dan mensubstitusi ${recipe.indium_saving_percent || 14}% material Indium kritis.`,
       isPrescribed: true,
     },
     {
@@ -95,9 +99,9 @@ export function Solar3DView({
       material: `p-a-Si:H (Doping Boron ${recipe.p_emitter_boron_doping_percent}%)`,
       actualThickness: "8 nm",
       visualThickness: 0.14,
-      color: 0xa855f7,
+      color: 0x8b5cf6,
       opacity: 0.95,
-      role: `Membentuk medan listrik built-in p-n junction; doping boron ${recipe.p_emitter_boron_doping_percent}% mencegah disosiasi ikatan Si-H akibat UV-B tropis.`,
+      role: `Membentuk medan listrik built-in p-n junction; doping boron ${recipe.p_emitter_boron_doping_percent}% mencegah disosiasi ikatan Si-H akibat paparan termal.`,
       isPrescribed: true,
     },
     {
@@ -105,9 +109,9 @@ export function Solar3DView({
       name: "Intrinsic Passivation (Front i-a-Si:H)",
       material: "Intrinsic a-Si:H Passivation",
       actualThickness: "5 nm",
-      visualThickness: 0.10,
+      visualThickness: 0.1,
       color: 0x6366f1,
-      opacity: 0.90,
+      opacity: 0.9,
       role: "Pasivasi cacat dangling bonds pada antarmuka wafer silikon kristalin.",
     },
     {
@@ -115,8 +119,8 @@ export function Solar3DView({
       name: "n-Type c-Si Wafer Substrate",
       material: "Monocrystalline Silicon (M2/M10 Wafer)",
       actualThickness: "140 µm",
-      visualThickness: 0.70,
-      color: 0x334155,
+      visualThickness: 0.7,
+      color: isDark ? 0x334155 : 0x475569,
       opacity: 1.0,
       role: "Penyerap foton surya utama dan media difusi pembawa muatan fotolistrik.",
     },
@@ -125,9 +129,9 @@ export function Solar3DView({
       name: "Intrinsic Passivation (Rear i-a-Si:H)",
       material: "Intrinsic a-Si:H Passivation",
       actualThickness: "5 nm",
-      visualThickness: 0.10,
+      visualThickness: 0.1,
       color: 0x6366f1,
-      opacity: 0.90,
+      opacity: 0.9,
       role: "Pasivasi cacat antarmuka bagian belakang modul.",
     },
     {
@@ -137,44 +141,43 @@ export function Solar3DView({
       actualThickness: "10 nm",
       visualThickness: 0.14,
       color: 0x06b6d4,
-      opacity: 0.90,
-      role: "Selektivitas elektron dan tolakan lubang (hole-blocking back contact).",
+      opacity: 0.9,
+      role: "Menciptakan penghalang potensial pengumpul elektron.",
     },
     {
       id: "tco_rear",
-      name: "Rear TCO Layer (ITO)",
+      name: "Rear Full TCO Layer",
       material: "Indium Tin Oxide (Rear)",
       actualThickness: "75 nm",
-      visualThickness: 0.22,
+      visualThickness: 0.2,
       color: 0x0284c7,
       opacity: 0.85,
-      role: "Refleksi optik internal dan konduksi ke elektroda belakang.",
+      role: "Kontak optik dan reflektor transmisi belakang.",
     },
     {
       id: "ag_rear",
-      name: "Ag/Al Rear Metallization",
-      material: "Full Aluminium/Silver Contact",
-      actualThickness: "20 µm",
-      visualThickness: 0.15,
-      color: 0x94a3b8,
+      name: "Rear Contact Metallization",
+      material: "Silver Rear Pad",
+      actualThickness: "15 µm",
+      visualThickness: 0.12,
+      color: 0xe2e8f0,
       opacity: 0.95,
-      role: "Elektroda koleksi muatan sisi belakang sel surya.",
+      role: "Elektroda terminal negatif belakang modul.",
     },
   ];
 
   const selectedLayer = layers.find((l) => l.id === selectedLayerId) || layers[2];
 
-  // Inisialisasi Three.js WebGL Scene
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const width = canvas.clientWidth || 500;
-    const height = canvas.clientHeight || 360;
+    const width = canvas.parentElement?.clientWidth || 480;
+    const height = 320;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
-    camera.position.set(4.5, 3.8, 5.0);
+    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 1000);
+    camera.position.set(4.5, 3.2, 5.5);
     camera.lookAt(0, 0, 0);
 
     const renderer = new THREE.WebGLRenderer({
@@ -185,8 +188,7 @@ export function Solar3DView({
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
-    // Pencahayaan terarah ilmiah
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+    const ambientLight = new THREE.AmbientLight(0xffffff, isDark ? 0.9 : 1.1);
     scene.add(ambientLight);
 
     const dirLight1 = new THREE.DirectionalLight(0xfff7ed, 1.2);
@@ -197,13 +199,11 @@ export function Solar3DView({
     dirLight2.position.set(-5, -3, -5);
     scene.add(dirLight2);
 
-    // Group untuk semua mesh lapisan
     const waferGroup = new THREE.Group();
     scene.add(waferGroup);
 
     const meshes: { mesh: THREE.Mesh; layerId: string; basePosY: number; explodedPosY: number }[] = [];
 
-    // Buat mesh 3D untuk setiap lapisan dengan ketebalan yang terhubung dengan preskripsi
     const waferWidth = 3.2;
     const waferDepth = 2.4;
     let currentY = 1.0;
@@ -215,9 +215,9 @@ export function Solar3DView({
         roughness: 0.35,
         metalness: layer.id.startsWith("ag") ? 0.8 : 0.2,
         transparent: xray || layer.opacity < 1.0,
-        opacity: xray ? Math.min(layer.opacity, 0.38) : layer.opacity,
+        opacity: xray ? Math.min(layer.opacity, 0.45) : layer.opacity,
         emissive: xray || layer.id === selectedLayerId ? layer.color : 0x000000,
-        emissiveIntensity: xray ? (layer.id === selectedLayerId ? 0.55 : 0.2) : layer.id === selectedLayerId ? 0.2 : 0,
+        emissiveIntensity: xray ? (layer.id === selectedLayerId ? 0.6 : 0.2) : layer.id === selectedLayerId ? 0.25 : 0,
         depthWrite: !xray,
       });
 
@@ -266,13 +266,12 @@ export function Solar3DView({
       animationFrameId = requestAnimationFrame(animate);
 
       if (autoRotate && !isDragging) {
-        waferGroup.rotation.y += 0.004;
+        waferGroup.rotation.y += 0.005;
       }
 
-      // Animasi transisi smooth perpindahan sumbu Y (exploded view vs compact)
       meshes.forEach(({ mesh, basePosY, explodedPosY }) => {
         const targetY = exploded ? explodedPosY : basePosY;
-        mesh.position.y += (targetY - mesh.position.y) * 0.12;
+        mesh.position.y += (targetY - mesh.position.y) * 0.1;
       });
 
       renderer.render(scene, camera);
@@ -281,12 +280,11 @@ export function Solar3DView({
     animate();
 
     const handleResize = () => {
-      if (!canvas) return;
-      const newWidth = canvas.clientWidth;
-      const newHeight = canvas.clientHeight;
-      camera.aspect = newWidth / newHeight;
+      if (!canvas.parentElement) return;
+      const newWidth = canvas.parentElement.clientWidth;
+      camera.aspect = newWidth / height;
       camera.updateProjectionMatrix();
-      renderer.setSize(newWidth, newHeight);
+      renderer.setSize(newWidth, height);
     };
 
     window.addEventListener("resize", handleResize);
@@ -299,102 +297,137 @@ export function Solar3DView({
       window.removeEventListener("resize", handleResize);
       renderer.dispose();
     };
-  }, [exploded, recipe.total_tco_thickness_nm, recipe.zno_buffer_thickness_nm, autoRotate, xray, selectedLayerId]);
+  }, [exploded, xray, selectedLayerId, autoRotate, recipe, isDark]);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col gap-4">
-      {/* Header Visualizer 3D Lapisan SHJ */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+    <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900 dark:shadow-xl flex flex-col gap-4">
+      {/* Header Panel Visualizer */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-800">
         <div className="flex items-center gap-2">
-          <Layers className="w-5 h-5 text-amber-400" />
+          <div className="grid h-8 w-8 place-items-center rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-500 dark:text-amber-400">
+            <Layers className="w-4 h-4" />
+          </div>
           <div>
-            <h2 className="text-sm font-semibold text-slate-100 uppercase tracking-wider">
-              Model 3D Lapisan Sel Surya SHJ Prosedural
+            <h2 className="text-sm font-bold tracking-tight text-slate-900 uppercase dark:text-slate-100 sm:text-base">
+              Model 3D Lapisan Sel Surya SHJ (Silicon Heterojunction)
             </h2>
-            <p className="text-xs text-slate-400">
-              Rendering WebGL Three.js dengan adaptasi ketebalan sumbu Y sesuai hasil preskripsi
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Visualisasi tumpukan heterostruktur semikonduktor dengan formulasi material preskriptif
             </p>
           </div>
         </div>
 
-        {/* Kontrol Interaktif */}
-        <div className="flex items-center gap-2">
+        {/* Tombol Kontrol Model 3D */}
+        <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={() => setXray((value) => !value)}
-            className={`px-3 py-1 rounded-md text-xs font-medium border transition-colors flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400 ${xray ? "bg-cyan-500/15 text-cyan-200 border-cyan-400/40" : "bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700"}`}
-            aria-pressed={xray}
+            onClick={() => setXray((prev) => !prev)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all active:scale-95 flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-amber-500 ${
+              xray
+                ? "bg-amber-500/15 text-amber-700 border-amber-500/40 dark:bg-amber-500/20 dark:text-amber-300"
+                : "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700"
+            }`}
+            aria-label="Toggle Mode Tembus Pandang X-Ray"
           >
             <ScanEye className="w-3.5 h-3.5" />
-            {xray ? "X-ray aktif" : "Aktifkan X-ray"}
+            {xray ? "X-Ray Aktif" : "Solid"}
           </button>
+
           <button
             onClick={() => setExploded((prev) => !prev)}
-            className={`px-3 py-1 rounded-md text-xs font-medium border transition-colors flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400 ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all active:scale-95 flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-amber-500 ${
               exploded
-                ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
-                : "bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700"
+                ? "bg-amber-500/15 text-amber-700 border-amber-500/40 dark:bg-amber-500/20 dark:text-amber-300"
+                : "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700"
             }`}
             aria-label="Toggle Exploded View Lapisan"
           >
             <Eye className="w-3.5 h-3.5" />
-            {exploded ? "Rapatkan Lapisan" : "Exploded View"}
+            {exploded ? "Rapatkan" : "Exploded View"}
           </button>
 
           <button
             onClick={() => setAutoRotate((prev) => !prev)}
-            className={`px-3 py-1 rounded-md text-xs font-medium border transition-colors flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400 ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all active:scale-95 flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-amber-500 ${
               autoRotate
-                ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/40"
-                : "bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700"
+                ? "bg-sky-500/15 text-sky-700 border-sky-500/40 dark:bg-sky-500/20 dark:text-sky-300"
+                : "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700"
             }`}
             aria-label="Toggle Rotasi Otomatis"
           >
             <RotateCw className={`w-3.5 h-3.5 ${autoRotate ? "animate-spin" : ""}`} />
-            {autoRotate ? "Putar Otomatis" : "Rotasi Diam"}
+            {autoRotate ? "Rotasi" : "Diam"}
           </button>
         </div>
       </div>
 
       {/* Ribbon Spesifikasi Material Preskripsi */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-slate-950/70 p-3 rounded-lg border border-slate-800/80 text-xs">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs dark:bg-slate-950/70 dark:border-slate-800/80">
         <div>
-          <span className="text-slate-400 block text-[11px]">Struktur TCO Depan:</span>
-          <span className="font-semibold text-slate-100">{recipe.tco_structure}</span>
+          <span className="text-slate-500 dark:text-slate-400 block text-[11px] font-medium">Struktur TCO Depan:</span>
+          <span className="font-bold text-slate-900 dark:text-slate-100">{recipe.tco_structure}</span>
         </div>
         <div>
-          <span className="text-slate-400 block text-[11px]">Total Tebal TCO:</span>
-          <span className="font-mono font-bold text-amber-300">{recipe.total_tco_thickness_nm} nm</span>
+          <span className="text-slate-500 dark:text-slate-400 block text-[11px] font-medium">Total Tebal TCO:</span>
+          <span className="font-mono font-bold text-amber-600 dark:text-amber-300">{recipe.total_tco_thickness_nm} nm</span>
         </div>
         <div>
-          <span className="text-slate-400 block text-[11px]">Buffer Layer ZnO:</span>
-          <span className="font-mono font-bold text-emerald-400">{recipe.zno_buffer_thickness_nm} nm</span>
+          <span className="text-slate-500 dark:text-slate-400 block text-[11px] font-medium">Buffer Layer ZnO:</span>
+          <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">{recipe.zno_buffer_thickness_nm} nm</span>
         </div>
         <div>
-          <span className="text-slate-400 block text-[11px]">Doping Boron p-Emitter:</span>
-          <span className="font-mono font-bold text-purple-300">{recipe.p_emitter_boron_doping_percent}%</span>
+          <span className="text-slate-500 dark:text-slate-400 block text-[11px] font-medium">Doping Boron p-Emitter:</span>
+          <span className="font-mono font-bold text-indigo-600 dark:text-purple-300">{recipe.p_emitter_boron_doping_percent}%</span>
         </div>
       </div>
 
-      {/* Model dan legenda yang selalu terlihat */}
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.72fr)]">
-        <div className="relative h-[320px] w-full overflow-hidden rounded-lg border border-slate-800/80 bg-slate-950">
+      {/* Model dan legenda */}
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(270px,0.75fr)]">
+        <div className="relative h-[320px] w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-800/80 dark:bg-slate-950">
           <canvas ref={canvasRef} className="h-full w-full cursor-grab active:cursor-grabbing" />
-          <div className="pointer-events-none absolute left-3 top-3 rounded border border-slate-800 bg-slate-950/80 px-2.5 py-1 text-[11px] text-slate-300 backdrop-blur-sm">
-            Klik & seret untuk memutar model. Pilih lapisan pada legenda untuk menyorotnya.
+          <div className="pointer-events-none absolute left-3 top-3 rounded-md border border-slate-200 bg-white/90 px-2.5 py-1 text-[11px] font-medium text-slate-700 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-950/80 dark:text-slate-300">
+            Klik &amp; geser kursor untuk memutar model. Pilih lapisan di legenda untuk inspeksi.
           </div>
         </div>
 
-        <section className="rounded-lg border border-slate-800 bg-slate-950/70 p-3" aria-label="Legenda warna dan nilai lapisan SHJ">
-          <div className="mb-2 flex items-start justify-between gap-2">
-            <div><h3 className="text-xs font-semibold text-slate-100">Legenda lapisan SHJ</h3><p className="mt-0.5 text-[10px] text-slate-500">Warna sama dengan material pada model 3D</p></div>
-            <span className="shrink-0 rounded border border-cyan-400/20 bg-cyan-400/10 px-1.5 py-0.5 text-[10px] text-cyan-200">{xray ? "X-ray" : "Warna material"}</span>
+        <section className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/70" aria-label="Legenda lapisan SHJ">
+          <div className="mb-2 flex items-start justify-between gap-2 border-b border-slate-200 pb-2 dark:border-slate-800">
+            <div>
+              <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">Tumpukan Lapisan (11 Layers)</h3>
+              <p className="mt-0.5 text-[10px] text-slate-500">Skala ketebalan visual terkalibrasi preskripsi</p>
+            </div>
+            <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-amber-500/10 text-amber-700 border border-amber-500/20 dark:text-amber-300">
+              {xray ? "X-ray" : "Material"}
+            </span>
           </div>
-          <div className="max-h-[264px] space-y-1 overflow-y-auto pr-1">
+          <div className="max-h-[250px] space-y-1 overflow-y-auto pr-1">
             {layers.map((layer, index) => (
-              <button key={layer.id} type="button" onClick={() => setSelectedLayerId(layer.id)} aria-pressed={selectedLayerId === layer.id} className={`flex min-h-10 w-full items-center gap-2 rounded-md border px-2 text-left transition-colors focus:outline-none focus:ring-2 focus:ring-amber-400 ${selectedLayerId === layer.id ? "border-amber-400/50 bg-slate-800" : "border-transparent hover:border-slate-700 hover:bg-slate-900"}`}>
-                <span className="h-4 w-4 shrink-0 rounded-sm border border-white/30" style={{ backgroundColor: `#${layer.color.toString(16).padStart(6, "0")}` }} aria-hidden="true" />
-                <span className="min-w-0 flex-1"><span className="block truncate text-[10px] font-medium text-slate-200">{index + 1}. {layer.name}</span><span className="block truncate text-[10px] text-slate-500">{layer.material}</span></span>
-                <span className="shrink-0 font-mono text-[10px] font-semibold text-amber-300">{layer.actualThickness}</span>
+              <button
+                key={layer.id}
+                type="button"
+                onClick={() => setSelectedLayerId(layer.id)}
+                aria-pressed={selectedLayerId === layer.id}
+                className={`flex min-h-10 w-full items-center gap-2 rounded-lg border px-2.5 text-left transition-all active:scale-98 focus:outline-none focus:ring-2 focus:ring-amber-500 ${
+                  selectedLayerId === layer.id
+                    ? "border-amber-500/50 bg-amber-500/10 text-amber-800 dark:border-amber-400/50 dark:bg-slate-800 dark:text-amber-300"
+                    : "border-transparent hover:bg-slate-200/60 dark:hover:bg-slate-900"
+                }`}
+              >
+                <span
+                  className="h-3.5 w-3.5 shrink-0 rounded-sm border border-slate-300 dark:border-white/30"
+                  style={{ backgroundColor: `#${layer.color.toString(16).padStart(6, "0")}` }}
+                  aria-hidden="true"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[11px] font-semibold text-slate-800 dark:text-slate-200">
+                    {index + 1}. {layer.name}
+                  </span>
+                  <span className="block truncate text-[10px] text-slate-500 dark:text-slate-400">
+                    {layer.material}
+                  </span>
+                </span>
+                <span className="shrink-0 font-mono text-[10px] font-bold text-amber-600 dark:text-amber-300">
+                  {layer.actualThickness}
+                </span>
               </button>
             ))}
           </div>
@@ -402,28 +435,30 @@ export function Solar3DView({
       </div>
 
       {/* Seleksi & Inspeksi Lapisan Spesifik */}
-      <div className="bg-slate-950/80 rounded-lg p-3.5 border border-slate-800">
-        {/* Kartu Informasi Lapisan yang Dipilih */}
-        <div className="bg-slate-900 p-3 rounded-md border border-slate-800 text-xs flex flex-col gap-1.5">
+      <div className="bg-slate-50 rounded-lg p-3.5 border border-slate-200 dark:bg-slate-950/80 dark:border-slate-800">
+        <div className="bg-white p-3.5 rounded-lg border border-slate-200 text-xs flex flex-col gap-1.5 shadow-sm dark:bg-slate-900 dark:border-slate-800">
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-slate-100 text-sm flex items-center gap-1.5">
-              <span className="h-3.5 w-3.5 rounded-sm border border-white/30" style={{ backgroundColor: `#${selectedLayer.color.toString(16).padStart(6, "0")}` }} aria-hidden="true" />
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            <span className="font-bold text-slate-900 text-sm flex items-center gap-2 dark:text-slate-100">
+              <span
+                className="h-3.5 w-3.5 rounded-sm border border-slate-300 dark:border-white/30"
+                style={{ backgroundColor: `#${selectedLayer.color.toString(16).padStart(6, "0")}` }}
+                aria-hidden="true"
+              />
+              <ShieldCheck className="w-4 h-4 text-emerald-500" />
               {selectedLayer.name}
             </span>
-            <span className="font-mono font-bold text-amber-300 bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/20">
+            <span className="font-mono font-bold text-amber-700 bg-amber-500/10 px-2.5 py-0.5 rounded-md border border-amber-500/20 dark:text-amber-300">
               Ketebalan: {selectedLayer.actualThickness}
             </span>
           </div>
-          <div className="text-slate-400">
-            <span className="text-slate-300 font-medium">Bahan:</span> {selectedLayer.material}
+          <div className="text-slate-600 dark:text-slate-400 text-xs">
+            <span className="text-slate-900 font-semibold dark:text-slate-200">Formulasi Material:</span> {selectedLayer.material}
           </div>
-          <div className="text-slate-300 leading-relaxed">
-            <span className="text-slate-400 font-medium">Fungsi Fisis:</span> {selectedLayer.role}
+          <div className="text-slate-700 dark:text-slate-300 text-xs leading-relaxed">
+            <span className="text-slate-900 font-semibold dark:text-slate-200">Fungsi Termodinamika:</span> {selectedLayer.role}
           </div>
         </div>
       </div>
     </div>
   );
 }
-

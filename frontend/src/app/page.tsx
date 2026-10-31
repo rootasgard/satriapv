@@ -1,23 +1,35 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Activity, AlertTriangle, RefreshCw, Sun, Play, MapPin } from "lucide-react";
+import { Activity, AlertTriangle, RefreshCw, Sun, Play, MapPin, ShieldAlert } from "lucide-react";
 import { api, type BmkgDistrictOption, type LocationDataResponse } from "@/services/api";
 import type { AnalysisResponse } from "@/types";
 import { AnalysisSidebar, type WorkspaceMenu } from "@/components/AnalysisSidebar";
 import type { DataSource, TemporalResolution, VisualType } from "@/components/AnalysisSidebar";
 import { LocationDataView } from "@/components/LocationDataView";
+import { MultiSourceDataView } from "@/components/MultiSourceDataView";
 import { MapPicker } from "@/components/MapPicker";
 import { WeatherCharts } from "@/components/WeatherCharts";
 import { LiveTraining } from "@/components/LiveTraining";
 import { Solar3DView } from "@/components/Solar3DView";
 import { XaiDashboard } from "@/components/XaiDashboard";
 import { PolicyPanel } from "@/components/PolicyPanel";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
-const sidebarFieldClass = "w-full min-w-0 h-9 rounded-md border border-slate-700 bg-slate-950 px-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-400";
-const sidebarLabelClass = "flex min-w-0 flex-col gap-1 text-[11px] font-medium text-slate-300";
-const sidebarActionClass = "flex min-h-10 w-full items-center justify-center gap-2 rounded-md bg-amber-500 px-2 text-xs font-bold text-slate-950 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-amber-300";
-const parameters = [{ id: "GHI", label: "Radiasi global (GHI)" }, { id: "UV_B", label: "Indeks UV" }, { id: "Ta", label: "Suhu udara" }, { id: "RH", label: "Kelembapan" }, { id: "wind_speed", label: "Kecepatan angin" }];
+const sidebarFieldClass =
+  "w-full min-w-0 h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs text-slate-800 transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100";
+const sidebarLabelClass =
+  "flex min-w-0 flex-col gap-1 text-[11px] font-semibold text-slate-700 dark:text-slate-300";
+const sidebarActionClass =
+  "flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-amber-500 px-3 text-xs font-bold text-slate-950 shadow-sm transition-all hover:bg-amber-400 active:scale-98 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-amber-400";
+
+const parameters = [
+  { id: "GHI", label: "Radiasi global (GHI)" },
+  { id: "UV_B", label: "Indeks UV-B" },
+  { id: "Ta", label: "Suhu udara ambien" },
+  { id: "RH", label: "Kelembapan relatif" },
+  { id: "wind_speed", label: "Kecepatan angin" },
+];
 
 export default function HomePage() {
   const [selectedLat, setSelectedLat] = useState(-2.5);
@@ -25,29 +37,51 @@ export default function HomePage() {
   const [selectedName, setSelectedName] = useState("Titik koordinat awal");
   const [activeMenu, setActiveMenu] = useState<WorkspaceMenu>("location");
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [source, setSource] = useState<DataSource>("open-meteo");
-  const [temporal, setTemporal] = useState<TemporalResolution>("daily");
-  const [startDate, setStartDate] = useState("2024-01-01");
-  const [endDate, setEndDate] = useState("2024-12-31");
-  const [selectedParams, setSelectedParams] = useState(["GHI", "Ta", "RH"]);
+
+  // Parameter yang dipilih dari sidebar untuk Dataset Spasial
+  const [selectedParams, setSelectedParams] = useState<string[]>(["GHI", "Ta", "RH", "UV_B"]);
+
+  // 1. State Mandiri: NASA POWER
+  const [nasaData, setNasaData] = useState<LocationDataResponse | null>(null);
+  const [nasaLoading, setNasaLoading] = useState(false);
+  const [nasaError, setNasaError] = useState<string | null>(null);
+  const [nasaStartDate, setNasaStartDate] = useState("2024-01-01");
+  const [nasaEndDate, setNasaEndDate] = useState("2024-12-31");
+  const [nasaTemporal, setNasaTemporal] = useState<TemporalResolution>("daily");
+
+  // 2. State Mandiri: Open-Meteo
+  const [openMeteoData, setOpenMeteoData] = useState<LocationDataResponse | null>(null);
+  const [openMeteoLoading, setOpenMeteoLoading] = useState(false);
+  const [openMeteoError, setOpenMeteoError] = useState<string | null>(null);
+  const [openMeteoStartDate, setOpenMeteoStartDate] = useState("2024-01-01");
+  const [openMeteoEndDate, setOpenMeteoEndDate] = useState("2024-12-31");
+  const [openMeteoTemporal, setOpenMeteoTemporal] = useState<TemporalResolution>("daily");
+
+  // 3. State Mandiri: BMKG
+  const [bmkgData, setBmkgData] = useState<LocationDataResponse | null>(null);
+  const [bmkgLoading, setBmkgLoading] = useState(false);
+  const [bmkgError, setBmkgError] = useState<string | null>(null);
   const [bmkgAdm4, setBmkgAdm4] = useState("");
   const [bmkgDistricts, setBmkgDistricts] = useState<BmkgDistrictOption[]>([]);
   const [bmkgDistrictKey, setBmkgDistrictKey] = useState("");
   const [bmkgLocationsLoading, setBmkgLocationsLoading] = useState(false);
   const [bmkgLocationError, setBmkgLocationError] = useState<string | null>(null);
+
+  const [isFetchingAll, setIsFetchingAll] = useState(false);
+
+  // State untuk Training & Hasil Preskriptif
+  const [trainingSource, setTrainingSource] = useState<DataSource>("open-meteo");
   const [nTrials, setNTrials] = useState(5);
   const [visualType, setVisualType] = useState<VisualType>("line");
   const [visualParam, setVisualParam] = useState("GHI");
   const [prescriptiveView, setPrescriptiveView] = useState<"model" | "analysis">("model");
-  const [locationData, setLocationData] = useState<LocationDataResponse | null>(null);
-  const [dataLoading, setDataLoading] = useState(false);
   const [training, setTraining] = useState(false);
   const [analysisLoading, setAnalysisLoading] = useState(false);
   const [backendConnected, setBackendConnected] = useState<boolean | null>(null);
-  const [dataError, setDataError] = useState<string | null>(null);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [result, setResult] = useState<AnalysisResponse | null>(null);
 
+  // Health check backend
   useEffect(() => {
     let active = true;
     const checkBackend = async () => {
@@ -62,81 +96,153 @@ export default function HomePage() {
     };
   }, []);
 
+  // Fetch daftar lokasi terdekat BMKG ketika koordinat berubah
   useEffect(() => {
-    if (source !== "bmkg") return;
     let active = true;
     setBmkgDistricts([]);
     setBmkgDistrictKey("");
     setBmkgAdm4("");
     setBmkgLocationsLoading(true);
     setBmkgLocationError(null);
-    void api.getBmkgLocations(selectedLat, selectedLon).then((response) => {
-      if (!active) return;
-      setBmkgDistricts(response.districts);
-      const nearestDistrict = response.districts[0];
-      setBmkgDistrictKey(nearestDistrict?.key ?? "");
-      setBmkgAdm4(nearestDistrict?.villages[0]?.adm4 ?? "");
-    }).catch((error) => {
-      if (active) setBmkgLocationError(error instanceof Error ? error.message : "Daftar kecamatan BMKG gagal dimuat.");
-    }).finally(() => {
-      if (active) setBmkgLocationsLoading(false);
-    });
-    return () => { active = false; };
-  }, [source, selectedLat, selectedLon]);
-
-  const setDataSource = (next: DataSource) => {
-    setSource(next);
-    if (next === "bmkg") {
-      setTemporal("three-hourly");
-      setSelectedParams(["Ta", "RH", "wind_speed"]);
-    } else {
-      if (temporal === "three-hourly") setTemporal("daily");
-      if (source === "bmkg") setSelectedParams(["GHI", "Ta", "RH"]);
-    }
-  };
+    void api
+      .getBmkgLocations(selectedLat, selectedLon)
+      .then((response) => {
+        if (!active) return;
+        setBmkgDistricts(response.districts);
+        const nearestDistrict = response.districts[0];
+        setBmkgDistrictKey(nearestDistrict?.key ?? "");
+        setBmkgAdm4(nearestDistrict?.villages[0]?.adm4 ?? "");
+      })
+      .catch((error) => {
+        if (active)
+          setBmkgLocationError(
+            error instanceof Error ? error.message : "Daftar kecamatan BMKG gagal dimuat."
+          );
+      })
+      .finally(() => {
+        if (active) setBmkgLocationsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedLat, selectedLon]);
 
   const handleSelectCoordinate = (lat: number, lon: number, name?: string) => {
     setSelectedLat(lat);
     setSelectedLon(lon);
     setSelectedName(name || `Titik ${lat.toFixed(4)}, ${lon.toFixed(4)}`);
-    setBmkgDistricts([]);
-    setBmkgDistrictKey("");
-    setBmkgAdm4("");
-    setLocationData(null);
     setResult(null);
-    setDataError(null);
     setAnalysisError(null);
   };
 
-  const fetchData = useCallback(async () => {
-    setDataLoading(true);
-    setDataError(null);
+  const updateCoordinate = (axis: "latitude" | "longitude", value: number) => {
+    if (!Number.isFinite(value)) return;
+    const lat = axis === "latitude" ? value : selectedLat;
+    const lon = axis === "longitude" ? value : selectedLon;
+    if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return;
+    setSelectedLat(lat);
+    setSelectedLon(lon);
+    setSelectedName(`Titik ${lat.toFixed(4)}, ${lon.toFixed(4)}`);
+    setResult(null);
+  };
+
+  // 1. Fetcher NASA POWER Mandiri
+  const fetchNasaPower = useCallback(async () => {
+    setNasaLoading(true);
+    setNasaError(null);
     try {
       const response = await api.fetchLocationData({
         latitude: selectedLat,
         longitude: selectedLon,
-        source,
-        temporal_resolution: temporal,
-        start_date: startDate,
-        end_date: endDate,
+        source: "nasa-power",
+        temporal_resolution: nasaTemporal,
+        start_date: nasaStartDate,
+        end_date: nasaEndDate,
         parameters: selectedParams,
-        bmkg_adm4: bmkgAdm4 || undefined,
       });
-      setLocationData(response);
+      setNasaData(response);
       setBackendConnected(true);
     } catch (error) {
       setBackendConnected(false);
-      setDataError(error instanceof Error ? error.message : "Pengambilan data gagal.");
+      setNasaError(error instanceof Error ? error.message : "Pengambilan data NASA POWER gagal.");
     } finally {
-      setDataLoading(false);
+      setNasaLoading(false);
     }
-  }, [selectedLat, selectedLon, source, temporal, startDate, endDate, selectedParams, bmkgAdm4]);
+  }, [selectedLat, selectedLon, nasaTemporal, nasaStartDate, nasaEndDate, selectedParams]);
 
-  const runTraining = useCallback(async () => {
-    if (source === "bmkg") {
-      setAnalysisError("Training memerlukan deret radiasi dan meteorologi dari Open-Meteo atau NASA POWER.");
+  // 2. Fetcher Open-Meteo Mandiri
+  const fetchOpenMeteo = useCallback(async () => {
+    setOpenMeteoLoading(true);
+    setOpenMeteoError(null);
+    try {
+      const response = await api.fetchLocationData({
+        latitude: selectedLat,
+        longitude: selectedLon,
+        source: "open-meteo",
+        temporal_resolution: openMeteoTemporal,
+        start_date: openMeteoStartDate,
+        end_date: openMeteoEndDate,
+        parameters: selectedParams,
+      });
+      setOpenMeteoData(response);
+      setBackendConnected(true);
+    } catch (error) {
+      setBackendConnected(false);
+      setOpenMeteoError(error instanceof Error ? error.message : "Pengambilan data Open-Meteo gagal.");
+    } finally {
+      setOpenMeteoLoading(false);
+    }
+  }, [selectedLat, selectedLon, openMeteoTemporal, openMeteoStartDate, openMeteoEndDate, selectedParams]);
+
+  // 3. Fetcher BMKG Mandiri
+  const fetchBmkg = useCallback(async () => {
+    if (!bmkgAdm4) {
+      setBmkgError("Pilih desa/kelurahan (kode ADM4) terlebih dahulu.");
       return;
     }
+    setBmkgLoading(true);
+    setBmkgError(null);
+    try {
+      const response = await api.fetchLocationData({
+        latitude: selectedLat,
+        longitude: selectedLon,
+        source: "bmkg",
+        temporal_resolution: "three-hourly",
+        start_date: openMeteoStartDate,
+        end_date: openMeteoEndDate,
+        parameters: selectedParams.filter((p) => ["Ta", "RH", "wind_speed"].includes(p)),
+        bmkg_adm4: bmkgAdm4,
+      });
+      setBmkgData(response);
+      setBackendConnected(true);
+    } catch (error) {
+      setBackendConnected(false);
+      setBmkgError(error instanceof Error ? error.message : "Pengambilan data BMKG gagal.");
+    } finally {
+      setBmkgLoading(false);
+    }
+  }, [selectedLat, selectedLon, bmkgAdm4, openMeteoStartDate, openMeteoEndDate, selectedParams]);
+
+  // Fetch Semua Sumber Sekaligus
+  const handleFetchAllSources = useCallback(async () => {
+    setIsFetchingAll(true);
+    await Promise.allSettled([fetchNasaPower(), fetchOpenMeteo(), fetchBmkg()]);
+    setIsFetchingAll(false);
+  }, [fetchNasaPower, fetchOpenMeteo, fetchBmkg]);
+
+  // Eksekusi Model ML Training — menggunakan data & periode dari Step 2
+  const runTraining = useCallback(async () => {
+    const srcData = trainingSource === "nasa-power" ? nasaData : openMeteoData;
+    const srcStartDate = trainingSource === "nasa-power" ? nasaStartDate : openMeteoStartDate;
+    const srcEndDate = trainingSource === "nasa-power" ? nasaEndDate : openMeteoEndDate;
+
+    if (!srcData) {
+      setAnalysisError(
+        `Ambil data ${trainingSource === "nasa-power" ? "NASA POWER" : "Open-Meteo"} di Step 2 (Dataset Spasial) terlebih dahulu sebelum melatih model.`
+      );
+      return;
+    }
+
     setTraining(true);
     setAnalysisLoading(true);
     setAnalysisError(null);
@@ -145,10 +251,10 @@ export default function HomePage() {
         latitude: selectedLat,
         longitude: selectedLon,
         region_name: selectedName,
-        start_date: startDate,
-        end_date: endDate,
+        start_date: srcStartDate,
+        end_date: srcEndDate,
         n_trials: nTrials,
-        source,
+        source: trainingSource as "open-meteo" | "nasa-power",
       });
       setResult(response);
       setBackendConnected(true);
@@ -159,132 +265,581 @@ export default function HomePage() {
       setTraining(false);
       setAnalysisLoading(false);
     }
-  }, [source, selectedLat, selectedLon, selectedName, startDate, endDate, nTrials]);
+  }, [trainingSource, nasaData, openMeteoData, nasaStartDate, nasaEndDate, openMeteoStartDate, openMeteoEndDate, selectedLat, selectedLon, selectedName, nTrials]);
 
   const trainingVisualization: LocationDataResponse | null = result?.chart_data?.length
-    ? { source: `${source === "nasa-power" ? "NASA POWER" : "Open-Meteo"} · data training`, temporal_resolution: "sesuai periode training", rows: result.chart_data.map((point) => ({ ...point })) }
+    ? {
+        source: `${trainingSource === "nasa-power" ? "NASA POWER" : "Open-Meteo"} · data training`,
+        temporal_resolution: "sesuai periode training",
+        rows: result.chart_data.map((point) => ({ ...point })),
+      }
     : null;
-  const ghiValues = locationData?.rows.map((row) => row.GHI).filter((value): value is number => typeof value === "number") ?? [];
-  const heatmapValue = ghiValues.length ? ghiValues.reduce((sum, value) => sum + value, 0) / ghiValues.length : null;
-  const updateCoordinate = (axis: "latitude" | "longitude", value: number) => {
-    if (!Number.isFinite(value)) return;
-    const lat = axis === "latitude" ? value : selectedLat;
-    const lon = axis === "longitude" ? value : selectedLon;
-    if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return;
-    setSelectedLat(lat);
-    setSelectedLon(lon);
-    setSelectedName(`Titik ${lat.toFixed(4)}, ${lon.toFixed(4)}`);
-    setBmkgDistricts([]);
-    setBmkgDistrictKey("");
-    setBmkgAdm4("");
-    setLocationData(null);
-    setResult(null);
-  };
 
-  const temporalOptions: Array<{ value: TemporalResolution; label: string }> = source === "bmkg"
-    ? [{ value: "three-hourly", label: "Per 3 jam · prakiraan 3 hari" }]
-    : source === "nasa-power"
-      ? [
-          { value: "hourly", label: "Jam-jaman · NASA POWER" },
-          { value: "daily", label: "Harian · NASA POWER" },
-          { value: "weekly", label: "Mingguan · agregasi harian" },
-          { value: "monthly", label: "Bulanan · NASA POWER" },
-          { value: "yearly", label: "Tahunan · agregasi bulanan" },
-        ]
-      : [
-          { value: "hourly", label: "Jam-jaman · Open-Meteo" },
-          { value: "daily", label: "Harian · Open-Meteo" },
-          { value: "weekly", label: "Mingguan · agregasi harian" },
-          { value: "monthly", label: "Bulanan · agregasi harian" },
-          { value: "yearly", label: "Tahunan · agregasi harian" },
-        ];
-  const availableParameters = source === "bmkg"
-    ? parameters.filter((item) => ["Ta", "RH", "wind_speed"].includes(item.id))
-    : parameters;
-  const selectedBmkgDistrict = bmkgDistricts.find((district) => district.key === bmkgDistrictKey);
+  // Nilai Heatmap untuk Peta
+  const activeHeatmapDataset = openMeteoData || nasaData;
+  const ghiValues =
+    activeHeatmapDataset?.rows
+      .map((row) => row.GHI)
+      .filter((value): value is number => typeof value === "number") ?? [];
+  const heatmapValue = ghiValues.length
+    ? ghiValues.reduce((sum, value) => sum + value, 0) / ghiValues.length
+    : null;
 
-  const menuConfiguration = activeMenu === "location" ? <div className="flex flex-col gap-3">
-    <p className="text-[11px] font-semibold text-slate-300">Koordinat lokasi</p>
-    <label className={sidebarLabelClass}>Latitude<input className={sidebarFieldClass} type="number" step="0.0001" min="-90" max="90" value={selectedLat} onChange={(event) => { if (event.target.value !== "") updateCoordinate("latitude", Number(event.target.value)); }} /></label>
-    <label className={sidebarLabelClass}>Longitude<input className={sidebarFieldClass} type="number" step="0.0001" min="-180" max="180" value={selectedLon} onChange={(event) => { if (event.target.value !== "") updateCoordinate("longitude", Number(event.target.value)); }} /></label>
-    <p className="text-[10px] leading-relaxed text-slate-500">Pilih titik pada peta di samping atau masukkan koordinat di sini.</p>
-  </div> : activeMenu === "data" ? <div className="flex flex-col gap-3">
-    <label className={sidebarLabelClass}>Sumber API<select className={sidebarFieldClass} value={source} onChange={(event) => setDataSource(event.target.value as DataSource)}><option value="open-meteo">Open-Meteo Archive</option><option value="nasa-power">NASA POWER</option><option value="bmkg">BMKG Data Terbuka</option></select></label>
-    <label className={sidebarLabelClass}>Resolusi<select className={sidebarFieldClass} value={temporal} onChange={(event) => setTemporal(event.target.value as TemporalResolution)}>{temporalOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-    {source === "bmkg" ? <>
-      <p className="text-[10px] leading-relaxed text-slate-400">Prakiraan BMKG tersedia per 3 jam untuk 3 hari ke depan. Pilih kecamatan terdekat, lalu desa/kelurahan untuk kode ADM4.</p>
-      {bmkgLocationsLoading && <p role="status" className="text-[11px] text-amber-300">Mencari kecamatan dan desa terdekat...</p>}
-      {bmkgLocationError && <p role="alert" className="text-[11px] text-red-300">{bmkgLocationError}</p>}
-      {!bmkgLocationsLoading && bmkgDistricts.length > 0 && <>
-        <label className={sidebarLabelClass}>Kecamatan sekitar titik<select className={sidebarFieldClass} value={bmkgDistrictKey} onChange={(event) => { const nextKey = event.target.value; setBmkgDistrictKey(nextKey); setBmkgAdm4(bmkgDistricts.find((district) => district.key === nextKey)?.villages[0]?.adm4 ?? ""); }}>{bmkgDistricts.map((district) => <option key={district.key} value={district.key}>{district.name} · {district.city}</option>)}</select></label>
-        <label className={sidebarLabelClass}>Desa/kelurahan (ADM4)<select className={sidebarFieldClass} value={bmkgAdm4} onChange={(event) => setBmkgAdm4(event.target.value)}>{selectedBmkgDistrict?.villages.map((village) => <option key={village.adm4} value={village.adm4}>{village.name} · {village.distance_km} km</option>)}</select></label>
-        {selectedBmkgDistrict && <p className="text-[10px] leading-relaxed text-slate-500">{selectedBmkgDistrict.city}, {selectedBmkgDistrict.province}. Kode ADM4 dipilih dari desa terdekat terhadap titik peta.</p>}
-      </>}
-    </> : <>
-      <label className={sidebarLabelClass}>Mulai<input className={sidebarFieldClass} type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} /></label>
-      <label className={sidebarLabelClass}>Akhir<input className={sidebarFieldClass} type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} /></label>
-      <p className="text-[10px] leading-relaxed text-slate-500">NASA POWER memakai resolusi native hourly/daily/monthly; mingguan dan tahunan diagregasi sesuai data yang diambil. Open-Meteo Archive menyediakan hourly/daily, resolusi lebih rendah diagregasi.</p>
-    </>}
-    <fieldset><legend className="mb-1 text-[11px] font-semibold text-slate-300">Parameter tersedia</legend><div className="flex flex-col gap-1.5">{availableParameters.map((item) => <label key={item.id} className="flex min-h-8 items-center gap-2 text-[11px] text-slate-300"><input type="checkbox" className="h-4 w-4 accent-amber-500" checked={selectedParams.includes(item.id)} onChange={() => setSelectedParams(selectedParams.includes(item.id) ? selectedParams.filter((p) => p !== item.id) : [...selectedParams, item.id])} />{item.label}</label>)}</div></fieldset>
-    <button onClick={fetchData} disabled={dataLoading || (source === "bmkg" && (!bmkgAdm4 || bmkgLocationsLoading))} className={sidebarActionClass}><RefreshCw className={`h-4 w-4 ${dataLoading ? "animate-spin" : ""}`} />{dataLoading ? "Mengambil..." : "Ambil data"}</button>
-  </div> : activeMenu === "training" ? <div className="flex flex-col gap-3">
-    <label className={sidebarLabelClass}>Sumber data<select className={sidebarFieldClass} value={source === "bmkg" ? "open-meteo" : source} onChange={(event) => setDataSource(event.target.value as DataSource)}><option value="open-meteo">Open-Meteo</option><option value="nasa-power">NASA POWER</option></select></label>
-    <label className={sidebarLabelClass}>Mulai<input className={sidebarFieldClass} type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} /></label>
-    <label className={sidebarLabelClass}>Akhir<input className={sidebarFieldClass} type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} /></label>
-    <label className={sidebarLabelClass}>Trial: {nTrials}<input type="range" min="3" max="20" value={nTrials} onChange={(event) => setNTrials(Number(event.target.value))} className="w-full accent-amber-500" /></label>
-    <button onClick={runTraining} disabled={training} className={sidebarActionClass}><Play className="h-4 w-4" />{training ? "Melatih..." : "Latih model"}</button>
-  </div> : activeMenu === "visualize" ? <div className="flex flex-col gap-3">
-    <label className={sidebarLabelClass}>Bentuk<select className={sidebarFieldClass} value={visualType} onChange={(event) => setVisualType(event.target.value as VisualType)}><option value="line">Plot garis</option><option value="area">Area</option><option value="bar">Diagram batang</option><option value="pie">Diagram lingkaran</option></select></label>
-    <label className={sidebarLabelClass}>Parameter<select className={sidebarFieldClass} value={visualParam} onChange={(event) => setVisualParam(event.target.value)}>{parameters.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-  </div> : <div className="flex flex-col gap-3">
-    <label className={sidebarLabelClass}>Tampilan hasil<select className={sidebarFieldClass} value={prescriptiveView} onChange={(event) => setPrescriptiveView(event.target.value as "model" | "analysis")}><option value="model">Model 3D lapisan SHJ</option><option value="analysis">Analisis & rekomendasi</option></select></label>
-    <p className="text-[10px] leading-relaxed text-slate-500">Hasil mengikuti lokasi dan data yang digunakan saat training.</p>
-    <button onClick={runTraining} disabled={training} className={sidebarActionClass}><Play className="h-4 w-4" />{training ? "Memproses..." : "Perbarui analisis"}</button>
-  </div>;
+  // Konfigurasi Sidebar Alur Kerja
+  const menuConfiguration =
+    activeMenu === "location" ? (
+      <div className="flex flex-col gap-3">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+          Koordinat Lokasi
+        </p>
+        <label className={sidebarLabelClass}>
+          Latitude
+          <input
+            className={sidebarFieldClass}
+            type="number"
+            step="0.0001"
+            min="-90"
+            max="90"
+            value={selectedLat}
+            onChange={(event) => {
+              if (event.target.value !== "") updateCoordinate("latitude", Number(event.target.value));
+            }}
+          />
+        </label>
+        <label className={sidebarLabelClass}>
+          Longitude
+          <input
+            className={sidebarFieldClass}
+            type="number"
+            step="0.0001"
+            min="-180"
+            max="180"
+            value={selectedLon}
+            onChange={(event) => {
+              if (event.target.value !== "") updateCoordinate("longitude", Number(event.target.value));
+            }}
+          />
+        </label>
+        <p className="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
+          Klik langsung pada kanvas peta geospasial atau masukkan angka koordinat di atas.
+        </p>
+      </div>
+    ) : activeMenu === "data" ? (
+      /* KONFIGURASI MENU DATASET SPASIAL: HANYA TERDIRI DARI PARAMETER */
+      <div className="flex flex-col gap-3">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+            Parameter Telemetri Spasial
+          </p>
+          <p className="mt-0.5 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
+            Pilih parameter fisis di bawah ini. Pengaturan ini otomatis diterapkan pada seluruh panel pengambilan data di samping (NASA POWER, Open-Meteo, BMKG).
+          </p>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setSelectedParams(["GHI", "UV_B", "Ta", "RH", "wind_speed"])}
+            className="rounded-md border border-slate-200 bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-200 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 transition-colors"
+          >
+            Pilih Semua
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedParams(["GHI", "Ta", "RH"])}
+            className="rounded-md border border-slate-200 bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-200 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 transition-colors"
+          >
+            Default (3 Param)
+          </button>
+        </div>
+
+        <fieldset>
+          <legend className="sr-only">Parameter Fisis</legend>
+          <div className="flex flex-col gap-1.5 rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-slate-950/70">
+            {parameters.map((item) => {
+              const isChecked = selectedParams.includes(item.id);
+              const isSupportedByBmkg = ["Ta", "RH", "wind_speed"].includes(item.id);
+              return (
+                <label
+                  key={item.id}
+                  className={`flex min-h-7 cursor-pointer items-center justify-between rounded-md px-2 py-1 text-xs transition-colors ${
+                    isChecked
+                      ? "bg-amber-500/10 text-slate-900 font-semibold dark:text-slate-100"
+                      : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <input
+                      type="checkbox"
+                      className="h-3.5 w-3.5 rounded accent-amber-500 shrink-0"
+                      checked={isChecked}
+                      onChange={() =>
+                        setSelectedParams((prev) =>
+                          prev.includes(item.id)
+                            ? prev.filter((p) => p !== item.id)
+                            : [...prev, item.id]
+                        )
+                      }
+                    />
+                    <span className="text-[11px] truncate">{item.label}</span>
+                  </div>
+                  <span
+                    className={`font-mono text-[9px] px-1 py-0.2 rounded font-bold shrink-0 ${
+                      isSupportedByBmkg
+                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                        : "bg-sky-500/10 text-sky-600 dark:text-sky-400"
+                    }`}
+                  >
+                    {isSupportedByBmkg ? "Semua" : "NASA / Meteo"}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <div className="rounded-lg border border-slate-200 bg-white p-2.5 text-[10px] text-slate-500 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-400 leading-relaxed">
+          <div className="font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            Panduan Sumber Telemetri:
+          </div>
+          <ul className="list-disc pl-3.5 space-y-1">
+            <li>
+              <strong>NASA POWER:</strong> Validasi radiasi multi-dekade satelit global (~0.5°).
+            </li>
+            <li>
+              <strong>Open-Meteo:</strong> Reanalisis ERA5 jam-jaman akurasi tinggi (~0.1°).
+            </li>
+            <li>
+              <strong>BMKG:</strong> Sensor cuaca terestrial lokal ADM4 (Prakiraan per 3 jam).
+            </li>
+          </ul>
+        </div>
+      </div>
+    ) : activeMenu === "training" ? (
+      <div className="flex flex-col gap-3">
+        {/* Status data Step 2 yang tersedia */}
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+            Dataset dari Step 2
+          </p>
+          <p className="mt-0.5 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
+            Training menggunakan data yang sudah diambil di menu Dataset Spasial.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-1.5 rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-slate-950/70">
+          {/* NASA POWER badge */}
+          <div className={`flex items-start gap-2 rounded-md px-2 py-1.5 text-[10px] transition-colors ${
+            nasaData
+              ? "bg-sky-500/10 text-sky-800 dark:text-sky-300"
+              : "text-slate-400 dark:text-slate-600"
+          }`}>
+            <span className={`mt-0.5 h-2 w-2 shrink-0 rounded-full ${nasaData ? "bg-sky-500" : "bg-slate-300 dark:bg-slate-700"}`} />
+            <div className="min-w-0">
+              <span className="font-bold block">NASA POWER</span>
+              {nasaData ? (
+                <span className="font-mono leading-relaxed">
+                  {nasaData.rows.length} titik · {nasaStartDate} s/d {nasaEndDate}
+                </span>
+              ) : (
+                <span className="italic">Belum diambil</span>
+              )}
+            </div>
+          </div>
+
+          {/* Open-Meteo badge */}
+          <div className={`flex items-start gap-2 rounded-md px-2 py-1.5 text-[10px] transition-colors ${
+            openMeteoData
+              ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+              : "text-slate-400 dark:text-slate-600"
+          }`}>
+            <span className={`mt-0.5 h-2 w-2 shrink-0 rounded-full ${openMeteoData ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"}`} />
+            <div className="min-w-0">
+              <span className="font-bold block">Open-Meteo</span>
+              {openMeteoData ? (
+                <span className="font-mono leading-relaxed">
+                  {openMeteoData.rows.length} titik · {openMeteoStartDate} s/d {openMeteoEndDate}
+                </span>
+              ) : (
+                <span className="italic">Belum diambil</span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Pilih sumber — hanya tampil jika keduanya tersedia */}
+        {(nasaData || openMeteoData) && (
+          <label className={sidebarLabelClass}>
+            Sumber Dataset Training
+            <select
+              className={sidebarFieldClass}
+              value={trainingSource === "bmkg" ? "open-meteo" : trainingSource}
+              onChange={(event) => setTrainingSource(event.target.value as DataSource)}
+            >
+              <option value="open-meteo" disabled={!openMeteoData}>
+                Open-Meteo{!openMeteoData ? " (belum ada data)" : ""}
+              </option>
+              <option value="nasa-power" disabled={!nasaData}>
+                NASA POWER{!nasaData ? " (belum ada data)" : ""}
+              </option>
+            </select>
+          </label>
+        )}
+
+        <label className={sidebarLabelClass}>
+          Trial Bayesian Optuna: <span className="font-mono text-amber-600 dark:text-amber-400 font-bold">{nTrials}</span>
+          <input
+            type="range"
+            min="3"
+            max="20"
+            value={nTrials}
+            onChange={(event) => setNTrials(Number(event.target.value))}
+            className="w-full accent-amber-500 cursor-pointer"
+          />
+        </label>
+
+        {!nasaData && !openMeteoData ? (
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-[10px] text-amber-800 dark:text-amber-300 leading-relaxed">
+            Kembali ke <strong>Step 2 (Dataset Spasial)</strong> dan ambil data NASA POWER atau Open-Meteo terlebih dahulu.
+          </div>
+        ) : (
+          <button
+            onClick={runTraining}
+            disabled={training || (!nasaData && !openMeteoData)}
+            className={sidebarActionClass}
+          >
+            <Play className="h-4 w-4 fill-current" />
+            {training ? "Melatih Model..." : "Latih Model"}
+          </button>
+        )}
+      </div>
+    ) : activeMenu === "visualize" ? (
+      <div className="flex flex-col gap-3">
+        <label className={sidebarLabelClass}>
+          Bentuk Grafik
+          <select
+            className={sidebarFieldClass}
+            value={visualType}
+            onChange={(event) => setVisualType(event.target.value as VisualType)}
+          >
+            <option value="line">Plot Garis (Line Chart)</option>
+            <option value="area">Area Spektral (Area Chart)</option>
+            <option value="bar">Diagram Batang (Bar Chart)</option>
+            <option value="pie">Komposisi (Pie Chart)</option>
+          </select>
+        </label>
+        <label className={sidebarLabelClass}>
+          Parameter Ditampilkan
+          <select
+            className={sidebarFieldClass}
+            value={visualParam}
+            onChange={(event) => setVisualParam(event.target.value)}
+          >
+            {parameters.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+    ) : (
+      <div className="flex flex-col gap-3">
+        <label className={sidebarLabelClass}>
+          Tampilan Hasil Preskriptif
+          <select
+            className={sidebarFieldClass}
+            value={prescriptiveView}
+            onChange={(event) => setPrescriptiveView(event.target.value as "model" | "analysis")}
+          >
+            <option value="model">Model 3D Lapisan Sel Surya SHJ</option>
+            <option value="analysis">Explainable AI &amp; Kebijakan Silika</option>
+          </select>
+        </label>
+        <p className="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
+          Hasil preskriptif dihitung otomatis berdasarkan koordinat dan data meteorologi terpilih.
+        </p>
+        <button onClick={runTraining} disabled={training} className={sidebarActionClass}>
+          <Play className="h-4 w-4 fill-current" />
+          {training ? "Memproses..." : "Perbarui Preskripsi"}
+        </button>
+      </div>
+    );
 
   return (
-    <div className="min-h-screen bg-[#070c18] text-slate-100 flex flex-col font-sans">
-      <header className="sticky top-0 z-40 border-b border-slate-800 bg-[#070c18]/95 px-4 py-3 backdrop-blur-md lg:px-8">
+    <div className="min-h-[100dvh] flex flex-col font-sans transition-colors duration-200">
+      {/* Aeronautical Header & Utility Bar */}
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur-md px-4 py-2.5 transition-colors duration-200 dark:border-slate-800 dark:bg-[#070c18]/90 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Branding Kiri */}
           <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 place-items-center rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-400"><Sun className="h-5 w-5" /></div>
-            <div><p className="font-mono text-[11px] font-bold tracking-wide text-amber-400">SATRIA-PV · DATA ACCESS</p><h1 className="text-sm font-bold tracking-tight sm:text-base">Spatial Data & Prescriptive Viewer</h1></div>
+            <div className="grid h-10 w-10 place-items-center rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-500 shadow-sm transition-transform hover:scale-105 dark:border-amber-500/30 dark:text-amber-400">
+              <Sun className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-[11px] font-extrabold tracking-wider text-amber-600 dark:text-amber-400">
+                  SATRIA-PV · MISSION CONTROL
+                </span>
+                <span className="hidden sm:inline rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
+                  Kepmen ESDM 296K/2023
+                </span>
+              </div>
+              <h1 className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-base">
+                AI Decision Support System: SHJ Solar Cells &amp; Silica Downstreaming
+              </h1>
+            </div>
           </div>
-          <div className="flex items-center gap-3 text-xs">
-            <div className="hidden items-center gap-2 text-slate-400 sm:flex"><span className={`h-2 w-2 rounded-full ${backendConnected ? "bg-emerald-400" : backendConnected === false ? "bg-red-400" : "bg-slate-600"}`} />API {backendConnected ? "terhubung" : backendConnected === false ? "tidak terhubung" : "belum digunakan"}</div>
-            {activeMenu === "data" && <button onClick={fetchData} disabled={dataLoading} className="flex min-h-10 items-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-3 text-slate-200 hover:bg-slate-800 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-amber-400"><RefreshCw className={`h-3.5 w-3.5 ${dataLoading ? "animate-spin" : ""}`} />Muat data</button>}
+
+          {/* Area Tengah & Kanan: Utility, Theme Toggle, Status Server */}
+          <div className="flex items-center gap-2.5 text-xs">
+            {/* Status Server */}
+            <div className="hidden md:flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  backendConnected
+                    ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]"
+                    : backendConnected === false
+                    ? "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.7)]"
+                    : "bg-slate-400"
+                }`}
+              />
+              <span>
+                Backend {backendConnected ? "Online" : backendConnected === false ? "Offline" : "Menghubungkan"}
+              </span>
+            </div>
+
+            {/* Komponen Pengubah Mode Tampilan Terang/Gelap */}
+            <ThemeToggle />
           </div>
         </div>
       </header>
 
-      <main className="flex-1 w-full p-3 sm:p-4 lg:p-6">
-        {(analysisError || dataError) && <div role="alert" className="mb-4 flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" /><span>{activeMenu === "data" || activeMenu === "location" ? dataError : analysisError || dataError}</span></div>}
-        <section className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-5">
-          <div className={isSidebarOpen ? "lg:col-span-3" : "lg:col-span-1"}>
-            <AnalysisSidebar activeMenu={activeMenu} onMenuChange={setActiveMenu} configuration={menuConfiguration} isOpen={isSidebarOpen} onToggle={() => setIsSidebarOpen((open) => !open)} />
+      {/* Main Content Area */}
+      <main className="flex-1 w-full p-3 sm:p-4 lg:p-6 max-w-[1600px] mx-auto">
+        {analysisError && (
+          <div
+            role="alert"
+            className="mb-4 flex items-start gap-2.5 rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-xs text-red-800 dark:text-red-200 shadow-sm"
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-500 dark:text-red-400" />
+            <span className="font-medium">{analysisError}</span>
           </div>
+        )}
+
+        <section className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-5">
+          {/* Kolom Kiri: Sidebar Workflow 5 Tahap */}
+          <div className={isSidebarOpen ? "lg:col-span-3" : "lg:col-span-1"}>
+            <AnalysisSidebar
+              activeMenu={activeMenu}
+              onMenuChange={setActiveMenu}
+              configuration={menuConfiguration}
+              isOpen={isSidebarOpen}
+              onToggle={() => setIsSidebarOpen((open) => !open)}
+            />
+          </div>
+
+          {/* Kolom Kanan: Kanvas Geospasial & Panel Keputusan */}
           <div className={`${isSidebarOpen ? "lg:col-span-9" : "lg:col-span-11"} min-w-0 flex flex-col gap-4`}>
-            {activeMenu === "location" && <>
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4">
-                <div><h2 className="font-semibold text-slate-100">Pilih Lokasi</h2><p className="mt-1 text-xs text-slate-400">Cari alamat atau pilih titik langsung pada peta untuk mengatur lokasi analisis.</p></div>
-                <div className="flex items-center gap-2 rounded-lg border border-amber-500/25 bg-amber-500/5 px-3 py-2 font-mono text-xs text-amber-300"><MapPin className="h-4 w-4" />{selectedLat.toFixed(4)}°, {selectedLon.toFixed(4)}°</div>
-              </div>
-              <MapPicker selectedLat={selectedLat} selectedLon={selectedLon} selectedName={selectedName} onSelectCoordinate={handleSelectCoordinate} isLoading={dataLoading || analysisLoading} heatmapValue={heatmapValue} />
-              <p className="text-xs text-slate-500">Lokasi aktif: <span className="text-slate-300">{selectedName}</span>. Koordinat ini digunakan oleh menu Data dan Training.</p>
-            </>}
-            {activeMenu === "data" && <LocationDataView data={locationData} isLoading={dataLoading} error={dataError} visualType={visualType} visualParam={visualParam} locationName={selectedName} />}
-            {activeMenu === "training" && (result ? <div className="flex flex-col gap-4"><LiveTraining metrics={result.training_metrics} isTraining={training} onRetrain={runTraining} /><WeatherCharts data={result.chart_data} summary={result.spatial_temporal_summary} locationName={result.location_info.region_name} isLoading={analysisLoading} /></div> : <EmptyState icon={<Activity className="mb-3 h-5 w-5 text-amber-400" />} text="Konfigurasikan training di sidebar, lalu jalankan model untuk titik koordinat aktif." />)}
-            {activeMenu === "visualize" && (trainingVisualization ? <LocationDataView data={trainingVisualization} isLoading={analysisLoading} error={analysisError} visualType={visualType} visualParam={visualParam} locationName={selectedName} /> : <EmptyState text="Belum ada data training. Jalankan training terlebih dahulu untuk memvisualisasikan hasilnya." />)}
-            {activeMenu === "prescriptive" && (result ? prescriptiveView === "model" ? <Solar3DView recipe={result.prescriptive_material_recipe} /> : <div className="grid grid-cols-1 gap-4 xl:grid-cols-2"><XaiDashboard xai={result.xai_explanation} /><PolicyPanel policy={result.dynamic_policy_recommendation} regionName={result.location_info.region_name} /></div> : <EmptyState text="Belum ada hasil preskriptif. Jalankan training pada koordinat aktif untuk menghitung rekomendasi dan model 3D." />)}
+            {activeMenu === "location" && (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/90 bg-white p-4 shadow-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900 dark:shadow-xl">
+                  <div>
+                    <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 sm:text-base">
+                      Pilih Titik Lokasi Analisis Geospasial
+                    </h2>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      Tentukan koordinat melalui klik langsung pada peta kepulauan Indonesia, pencarian alamat, atau preset lokasi strategis silika.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 font-mono text-xs font-bold text-amber-700 dark:text-amber-300">
+                    <MapPin className="h-3.5 w-3.5" />
+                    {selectedLat.toFixed(4)}°, {selectedLon.toFixed(4)}°
+                  </div>
+                </div>
+
+                <MapPicker
+                  selectedLat={selectedLat}
+                  selectedLon={selectedLon}
+                  selectedName={selectedName}
+                  onSelectCoordinate={handleSelectCoordinate}
+                  isLoading={nasaLoading || openMeteoLoading || bmkgLoading || analysisLoading}
+                  heatmapValue={heatmapValue}
+                />
+
+                <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
+                  <span>
+                    Lokasi aktif: <span className="font-semibold text-slate-800 dark:text-slate-200">{selectedName}</span>
+                  </span>
+                  <span className="font-mono text-[11px]">
+                    NASA POWER / ERA5 Grid Resolution: ~0.5° x 0.5°
+                  </span>
+                </div>
+              </>
+            )}
+
+            {/* HALAMAN MENU DATASET SPASIAL: 3 PANEL GRAFIK/MODEL TERPISAH */}
+            {activeMenu === "data" && (
+              <MultiSourceDataView
+                locationName={selectedName}
+                selectedParams={selectedParams}
+                nasaPower={{
+                  data: nasaData,
+                  isLoading: nasaLoading,
+                  error: nasaError,
+                  startDate: nasaStartDate,
+                  endDate: nasaEndDate,
+                  temporal: nasaTemporal,
+                  onStartDateChange: setNasaStartDate,
+                  onEndDateChange: setNasaEndDate,
+                  onTemporalChange: setNasaTemporal,
+                  onFetch: fetchNasaPower,
+                }}
+                openMeteo={{
+                  data: openMeteoData,
+                  isLoading: openMeteoLoading,
+                  error: openMeteoError,
+                  startDate: openMeteoStartDate,
+                  endDate: openMeteoEndDate,
+                  temporal: openMeteoTemporal,
+                  onStartDateChange: setOpenMeteoStartDate,
+                  onEndDateChange: setOpenMeteoEndDate,
+                  onTemporalChange: setOpenMeteoTemporal,
+                  onFetch: fetchOpenMeteo,
+                }}
+                bmkg={{
+                  data: bmkgData,
+                  isLoading: bmkgLoading,
+                  error: bmkgError,
+                  districts: bmkgDistricts,
+                  districtKey: bmkgDistrictKey,
+                  adm4: bmkgAdm4,
+                  locationsLoading: bmkgLocationsLoading,
+                  locationsError: bmkgLocationError,
+                  onDistrictChange: (nextKey) => {
+                    setBmkgDistrictKey(nextKey);
+                    const matching = bmkgDistricts.find((d) => d.key === nextKey);
+                    setBmkgAdm4(matching?.villages[0]?.adm4 ?? "");
+                  },
+                  onAdm4Change: setBmkgAdm4,
+                  onFetch: fetchBmkg,
+                }}
+                onFetchAll={handleFetchAllSources}
+                isFetchingAll={isFetchingAll}
+              />
+            )}
+
+            {activeMenu === "training" &&
+              (result ? (
+                <div className="flex flex-col gap-4">
+                  <LiveTraining
+                    metrics={result.training_metrics}
+                    isTraining={training}
+                    onRetrain={runTraining}
+                  />
+                  <WeatherCharts
+                    data={result.chart_data}
+                    summary={result.spatial_temporal_summary}
+                    locationName={result.location_info.region_name}
+                    isLoading={analysisLoading}
+                  />
+                </div>
+              ) : !nasaData && !openMeteoData ? (
+                <EmptyState
+                  icon={<RefreshCw className="mb-3 h-6 w-6 text-amber-500" />}
+                  title="Data Step 2 Belum Tersedia"
+                  text="Kembali ke Step 2 (Dataset Spasial) dan ambil data dari NASA POWER atau Open-Meteo terlebih dahulu. Data tersebut akan langsung digunakan untuk melatih model di sini."
+                />
+              ) : (
+                <EmptyState
+                  icon={<Activity className="mb-3 h-6 w-6 text-amber-500" />}
+                  title="Model Machine Learning Belum Dijalankan"
+                  text={`Data ${trainingSource === "nasa-power" ? "NASA POWER" : "Open-Meteo"} sudah tersedia. Atur jumlah trial Optuna pada panel kiri, lalu klik tombol 'Latih Model' untuk memulai optimasi Bayesian.`}
+                />
+              ))}
+
+            {activeMenu === "visualize" &&
+              (trainingVisualization ? (
+                <LocationDataView
+                  data={trainingVisualization}
+                  isLoading={analysisLoading}
+                  error={analysisError}
+                  visualType={visualType}
+                  visualParam={visualParam}
+                  locationName={selectedName}
+                />
+              ) : (
+                <EmptyState
+                  icon={<Activity className="mb-3 h-6 w-6 text-amber-500" />}
+                  title="Belum Ada Dataset Training"
+                  text="Jalankan proses training model terlebih dahulu untuk menghasilkan visualisasi komprehensif runtun waktu."
+                />
+              ))}
+
+            {activeMenu === "prescriptive" &&
+              (result ? (
+                prescriptiveView === "model" ? (
+                  <Solar3DView recipe={result.prescriptive_material_recipe} />
+                ) : (
+                  <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                    <XaiDashboard xai={result.xai_explanation} />
+                    <PolicyPanel
+                      policy={result.dynamic_policy_recommendation}
+                      regionName={result.location_info.region_name}
+                    />
+                  </div>
+                )
+              ) : (
+                <EmptyState
+                  icon={<ShieldAlert className="mb-3 h-6 w-6 text-amber-500" />}
+                  title="Hasil Preskriptif Belum Tersedia"
+                  text="Jalankan training pada koordinat aktif untuk merumuskan rekayasa material heterostruktur SHJ dan kebijakan hilirisasi silika."
+                />
+              ))}
           </div>
         </section>
       </main>
 
-      <footer className="mt-auto border-t border-slate-800 bg-[#070c18] px-4 py-3 text-xs text-slate-500 lg:px-8"><div className="flex flex-wrap items-center justify-between gap-2"><span>SATRIA-PV · data iklim dan preskripsi sel surya SHJ berbasis lokasi</span><span>Open-Meteo · NASA POWER · BMKG</span></div></footer>
+      {/* Aeronautical Footer */}
+      <footer className="mt-auto border-t border-slate-200 bg-white px-4 py-3 text-xs text-slate-500 transition-colors duration-200 dark:border-slate-800 dark:bg-[#070c18] dark:text-slate-400 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 max-w-[1600px] mx-auto">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-slate-800 dark:text-slate-200">SATRIA-PV</span>
+            <span>· Sistem Pendukung Keputusan Berbasis AI Sel Surya SHJ &amp; Pasir Kuarsa</span>
+          </div>
+          <div className="flex items-center gap-3 font-mono text-[11px]">
+            <span>Kepmen ESDM 296K/2023</span>
+            <span>·</span>
+            <span>RPJMN 2025-2029</span>
+            <span>·</span>
+            <span>NASA POWER · Open-Meteo · BMKG</span>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
 
-function EmptyState({ text, icon }: { text: string; icon?: React.ReactNode }) {
-  return <div className="rounded-xl border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400">{icon}{text}</div>;
+function EmptyState({
+  title,
+  text,
+  icon,
+}: {
+  title?: string;
+  text: string;
+  icon?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200/90 bg-white p-10 text-center shadow-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900 dark:shadow-xl">
+      {icon}
+      {title && (
+        <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-1">
+          {title}
+        </h3>
+      )}
+      <p className="max-w-md text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+        {text}
+      </p>
+    </div>
+  );
 }
