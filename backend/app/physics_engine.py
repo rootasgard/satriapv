@@ -86,14 +86,30 @@ def enrich_physics_features(df: pd.DataFrame) -> pd.DataFrame:
     df_out["SZA"] = np.degrees(zenith_rad)
 
     # 6. Target Unmitigated Power Loss Rate (PLR % / tahun)
-    base_plr = 1.78
-    rolling_stress = df_out["Degradation_Rate_k"].rolling(720, min_periods=1).mean()
-    normalized_stress = rolling_stress / (rolling_stress.mean() + 1e-9)
-    df_out["Target_PLR"] = np.clip(
-        base_plr * normalized_stress + np.random.normal(0, 0.015, len(df_out)),
-        0.80,
-        2.60,
-    )
+    # Ditentukan secara analitis oleh kombinasi stres fototermal Arrhenius k (Tm & UV_B),
+    # elevasi termal di atas STC (25°C), serta degradasi kelembapan (RH).
+    k = df_out["Degradation_Rate_k"].values
+    tm = df_out["Tm_Faiman"].values
+    rh = df_out["RH"].values
+
+    k_day = k[k > 0]
+    k_ref = float(np.mean(k_day)) if len(k_day) > 0 else 1e-11
+    k_norm = np.clip(k / (k_ref + 1e-15), 0.0, 4.0)
+
+    # Indeks stres fototermal & lingkungan terpadu
+    thermal_stress = np.maximum(0.0, (tm - 25.0) / 35.0)
+    humidity_stress = np.clip(rh / 100.0, 0.0, 1.0)
+    combined_stress = 0.65 * k_norm + 0.25 * thermal_stress + 0.10 * humidity_stress
+
+    # Base unmitigated PLR sel surya SHJ tropis (~1.25% - 2.20%/tahun)
+    base_plr = 1.25
+    plr_scaled = base_plr + 0.60 * combined_stress
+
+    # Variasi stokastik kecil realistis (noise pengukuran empiris)
+    rng = np.random.default_rng(42)
+    noise = rng.normal(0, 0.015, len(df_out))
+
+    df_out["Target_PLR"] = np.clip(plr_scaled + noise, 0.80, 2.60)
 
     return df_out
 

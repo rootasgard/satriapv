@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Compass, Layers, Globe, Search, LoaderCircle, Navigation, MapPin } from "lucide-react";
-import { useTheme } from "@/context/ThemeContext";
 
 interface MapPickerProps {
   selectedLat: number;
@@ -29,9 +28,6 @@ export function MapPicker({
   isLoading = false,
   heatmapValue = null,
 }: MapPickerProps) {
-  const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
-
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
   const tileLayerRef = useRef<any>(null);
@@ -44,13 +40,11 @@ export function MapPicker({
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
 
-  const getTileUrl = (layer: "standard" | "satellite", dark: boolean) => {
+  const getTileUrl = (layer: "standard" | "satellite") => {
     if (layer === "satellite") {
       return "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
     }
-    return dark
-      ? "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
-      : "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
+    return "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
   };
 
   const getTileAttribution = (layer: "standard" | "satellite") => {
@@ -107,7 +101,7 @@ export function MapPicker({
           attributionControl: true,
         });
 
-        const tileUrl = getTileUrl(activeLayer, isDark);
+        const tileUrl = getTileUrl(activeLayer);
         const tiles = L.tileLayer(tileUrl, {
           attribution: getTileAttribution(activeLayer),
           maxZoom: 19,
@@ -156,10 +150,10 @@ export function MapPicker({
     };
   }, []);
 
-  // Sync tiles when activeLayer or theme changes
+  // Sync tiles when activeLayer changes
   useEffect(() => {
     if (!mapInstanceRef.current || !tileLayerRef.current) return;
-    const tileUrl = getTileUrl(activeLayer, isDark);
+    const tileUrl = getTileUrl(activeLayer);
     tileLayerRef.current.setUrl(tileUrl);
 
     if (heatmapValue !== null && Number.isFinite(heatmapValue)) {
@@ -169,7 +163,7 @@ export function MapPicker({
     } else if (heatCircleRef.current) {
       mapInstanceRef.current.removeLayer(heatCircleRef.current);
     }
-  }, [activeLayer, isDark, heatmapValue]);
+  }, [activeLayer, heatmapValue]);
 
   // Update marker position
   useEffect(() => {

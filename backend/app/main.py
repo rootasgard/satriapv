@@ -7,6 +7,7 @@ import argparse
 import sys
 from pathlib import Path
 from typing import Optional, List, Dict, Any, Literal
+import numpy as np
 import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -150,6 +151,9 @@ def run_analysis(req: AnalyzeRequest):
 
     # 2. Enrich physics features
     df_engineered = enrich_physics_features(df_raw)
+
+    # Sinkronisasi ringkasan modul spasial dengan perhitungan Tm_Faiman fisis aktual
+    spatial_summary["avg_module_temp"] = float(np.round(df_engineered["Tm_Faiman"].mean(), 1))
 
     # 3. On-demand ML training & Preskripsi Material
     trials = max(3, min(20, req.n_trials or 5))

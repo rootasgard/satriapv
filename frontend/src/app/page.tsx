@@ -6,7 +6,7 @@ import { api, type BmkgDistrictOption, type LocationDataResponse } from "@/servi
 import type { AnalysisResponse } from "@/types";
 import { AnalysisSidebar, type WorkspaceMenu } from "@/components/AnalysisSidebar";
 import type { DataSource, TemporalResolution, VisualType } from "@/components/AnalysisSidebar";
-import { LocationDataView } from "@/components/LocationDataView";
+import { MultiSourceChartsView } from "@/components/MultiSourceChartsView";
 import { MultiSourceDataView } from "@/components/MultiSourceDataView";
 import { MapPicker } from "@/components/MapPicker";
 import { WeatherCharts } from "@/components/WeatherCharts";
@@ -758,23 +758,19 @@ export default function HomePage() {
                 />
               ))}
 
-            {activeMenu === "visualize" &&
-              (trainingVisualization ? (
-                <LocationDataView
-                  data={trainingVisualization}
-                  isLoading={analysisLoading}
-                  error={analysisError}
-                  visualType={visualType}
-                  visualParam={visualParam}
-                  locationName={selectedName}
-                />
-              ) : (
-                <EmptyState
-                  icon={<Activity className="mb-3 h-6 w-6 text-amber-500" />}
-                  title="Belum Ada Dataset Training"
-                  text="Jalankan proses training model terlebih dahulu untuk menghasilkan visualisasi komprehensif runtun waktu."
-                />
-              ))}
+            {activeMenu === "visualize" && (
+              <MultiSourceChartsView
+                locationName={selectedName}
+                nasaData={nasaData}
+                openMeteoData={openMeteoData}
+                bmkgData={bmkgData}
+                trainingData={trainingVisualization}
+                selectedParams={selectedParams}
+                visualType={visualType}
+                onVisualTypeChange={setVisualType}
+                onNavigateToData={() => setActiveMenu("data")}
+              />
+            )}
 
             {activeMenu === "prescriptive" &&
               (result ? (

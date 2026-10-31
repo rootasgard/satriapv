@@ -21,11 +21,13 @@ interface LiveTrainingProps {
 }
 
 function formatMetric(value: number) {
-  return String(value);
+  return Number.isFinite(value) ? value.toFixed(3) : String(value);
 }
 
 function formatErrorMetric(value: number) {
-  return Number.isFinite(value) ? value.toExponential(3) : String(value);
+  if (!Number.isFinite(value)) return String(value);
+  if (Math.abs(value) < 0.001) return value.toExponential(3);
+  return value.toFixed(4);
 }
 
 export function LiveTraining({
@@ -163,7 +165,7 @@ export function LiveTraining({
         <div className="bg-slate-50 border border-slate-200/90 rounded-lg p-3 text-center dark:bg-slate-950/70 dark:border-slate-800">
           <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Mean Absolute Error</div>
           <div className="text-base font-mono font-bold text-sky-600 dark:text-cyan-400 mt-1 break-all">
-            {formatErrorMetric(metrics.mae)}
+            {formatErrorMetric(metrics.mae)} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">%/th</span>
           </div>
           <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Deviasi Rata-rata</div>
         </div>
@@ -171,7 +173,7 @@ export function LiveTraining({
         <div className="bg-slate-50 border border-slate-200/90 rounded-lg p-3 text-center dark:bg-slate-950/70 dark:border-slate-800">
           <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Root Mean Square Error</div>
           <div className="text-base font-mono font-bold text-amber-600 dark:text-amber-400 mt-1 break-all">
-            {formatErrorMetric(metrics.rmse)}
+            {formatErrorMetric(metrics.rmse)} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">%/th</span>
           </div>
           <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Galat Kuadratik</div>
         </div>
@@ -181,7 +183,7 @@ export function LiveTraining({
       <div className="mt-1">
         <div className="flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300 font-semibold mb-2">
           <TrendingDown className="w-3.5 h-3.5 text-amber-500" />
-          <span>Kurva Penurunan Loss Function Pelatihan (MSE vs Iterasi)</span>
+          <span>Kurva Penurunan Loss Function Pelatihan (RMSE vs Iterasi)</span>
         </div>
         <div className="h-36 w-full bg-slate-50 rounded-lg p-2 border border-slate-200/90 dark:bg-slate-950/60 dark:border-slate-800/80">
           <ResponsiveContainer width="100%" height="100%">
@@ -198,11 +200,12 @@ export function LiveTraining({
                   borderRadius: "8px",
                   boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
                 }}
+                formatter={(val: any) => [`${Number(val).toFixed(4)} %/th`, "Loss (RMSE)"]}
               />
               <Line
                 type="monotone"
                 dataKey="loss"
-                name="Loss (MSE)"
+                name="Loss (RMSE)"
                 stroke="#f59e0b"
                 strokeWidth={2}
                 dot={{ r: 3, fill: "#f59e0b" }}

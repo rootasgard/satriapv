@@ -243,9 +243,21 @@ class WeatherAPIIngestor:
         """Summarize measured or reanalysis rows without a location preset."""
         ghi_mean = float(df["GHI"].mean())
         ta_mean = float(df["Ta"].mean())
+
+        # Hitung temperatur modul berbasis model fisis Faiman (U0=25.0, U1=6.84)
+        if "Tm_Faiman" in df.columns:
+            avg_tm = float(np.round(df["Tm_Faiman"].mean(), 1))
+        elif "wind_speed" in df.columns:
+            wind = np.maximum(df["wind_speed"].values, 0.1)
+            ghi = np.maximum(df["GHI"].values, 0.0)
+            tm = df["Ta"].values + (ghi / (25.0 + 6.84 * wind))
+            avg_tm = float(np.round(np.mean(tm), 1))
+        else:
+            avg_tm = float(np.round(ta_mean + 25 * (ghi_mean / 800), 1))
+
         return {
             "avg_uvb_radiation": float(np.round(np.clip(df["UV_B"].mean() * 3.6 * 24 * 0.95, 0, 200), 1)),
-            "avg_module_temp": float(np.round(ta_mean + 25 * (ghi_mean / 800), 1)),
+            "avg_module_temp": avg_tm,
             "avg_humidity": float(np.round(df["RH"].mean(), 1)),
         }
 

@@ -102,13 +102,20 @@ class MLEngine:
         mae = float(mean_absolute_error(y_test, y_pred))
         rmse = float(np.sqrt(mean_squared_error(y_test, y_pred)))
 
-        # Simulasi/ekstraksi riwayat penurunan loss function
-        loss_history = [
-            float(np.round(max(0.015, 0.45 * (0.55 ** i) + np.random.uniform(0.005, 0.02)), 3))
-            for i in range(5)
-        ]
-        # Pastikan tren monoton menurun
-        loss_history = sorted(loss_history, reverse=True)
+        # Ekstraksi riwayat penurunan loss aktual dari proses pelatihan XGBoost
+        evals = self.model.evals_result()
+        train_rmse_series = evals.get("validation_0", {}).get("rmse", [])
+        if train_rmse_series:
+            # Ambil sampel 8 titik terdistribusi merata dari iterasi awal hingga konvergen
+            num_points = min(8, len(train_rmse_series))
+            indices = np.unique(
+                np.linspace(0, len(train_rmse_series) - 1, num=num_points, dtype=int)
+            )
+            loss_history = [
+                float(np.round(train_rmse_series[idx], 4)) for idx in indices
+            ]
+        else:
+            loss_history = [float(np.round(rmse, 4))]
 
         training_metrics = {
             "model_name": "XGBoost + Optuna (Site-Adapted)",

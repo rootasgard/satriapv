@@ -1,8 +1,12 @@
 {
-  "workbench.browser.openLocalhostLinks": true,
+  "debug.javascript.debugByLinkOptions": "off",
   "workbench.externalUriOpeners": {
-    "http": "simpleBrowser.open",
-    "https": "simpleBrowser.open"
+    "http://localhost:*": "simpleBrowser.open",
+    "http://127.0.0.1:*": "simpleBrowser.open",
+    "http://0.0.0.0:*": "simpleBrowser.open",
+    "https://localhost:*": "simpleBrowser.open",
+    "http://localhost": "simpleBrowser.open",
+    "http://127.0.0.1": "simpleBrowser.open"
   },
   "livePreview.openPreviewTarget": "Embedded Preview",
   "remote.portsAttributes": {
