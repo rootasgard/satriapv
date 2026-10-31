@@ -34,6 +34,8 @@ import type { VisualType } from "@/components/AnalysisSidebar";
 import { useTheme } from "@/context/ThemeContext";
 import { PARAM_CONFIGS, type ParamMeta } from "./MultiSourceDataView";
 
+export type ChartSourceTab = "open-meteo" | "nasa-power" | "bmkg" | "training" | "all";
+
 interface MultiSourceChartsViewProps {
   locationName: string;
   nasaData: LocationDataResponse | null;
@@ -44,6 +46,8 @@ interface MultiSourceChartsViewProps {
   visualType: VisualType;
   onVisualTypeChange: (val: VisualType) => void;
   onNavigateToData: () => void;
+  activeSourceTab?: ChartSourceTab;
+  onSourceTabChange?: (tab: ChartSourceTab) => void;
 }
 
 export function MultiSourceChartsView({
@@ -56,6 +60,8 @@ export function MultiSourceChartsView({
   visualType,
   onVisualTypeChange,
   onNavigateToData,
+  activeSourceTab,
+  onSourceTabChange,
 }: MultiSourceChartsViewProps) {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
@@ -68,7 +74,7 @@ export function MultiSourceChartsView({
   const hasAnyData = hasNasa || hasOpenMeteo || hasBmkg || hasTraining;
 
   // Sumber aktif: default ke sumber pertama yang memiliki data
-  const defaultTab = hasOpenMeteo
+  const defaultTab: ChartSourceTab = hasOpenMeteo
     ? "open-meteo"
     : hasNasa
       ? "nasa-power"
@@ -78,15 +84,13 @@ export function MultiSourceChartsView({
           ? "bmkg"
           : "all";
 
-  const [activeTab, setActiveTab] = useState<"all" | "nasa-power" | "open-meteo" | "bmkg" | "training">(defaultTab);
+  const [internalTab, setInternalTab] = useState<ChartSourceTab>(activeSourceTab ?? defaultTab);
+  const activeTab = activeSourceTab ?? internalTab;
 
-  // Jika tab saat ini tidak ada datanya namun ada data di sumber lain, pindah ke default yang valid
-  useEffect(() => {
-    if (activeTab === "nasa-power" && !hasNasa && hasAnyData) setActiveTab(defaultTab);
-    if (activeTab === "open-meteo" && !hasOpenMeteo && hasAnyData) setActiveTab(defaultTab);
-    if (activeTab === "bmkg" && !hasBmkg && hasAnyData) setActiveTab(defaultTab);
-    if (activeTab === "training" && !hasTraining && hasAnyData) setActiveTab(defaultTab);
-  }, [hasNasa, hasOpenMeteo, hasBmkg, hasTraining, hasAnyData, defaultTab, activeTab]);
+  const handleSelectTab = (tab: ChartSourceTab) => {
+    setInternalTab(tab);
+    onSourceTabChange?.(tab);
+  };
 
   // Parameter yang aktif dipilih untuk di-plot
   const defaultParams = selectedParams.length > 0 ? selectedParams : ["GHI", "Ta", "RH"];
@@ -161,7 +165,7 @@ export function MultiSourceChartsView({
           <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-xs font-medium dark:border-slate-800 dark:bg-slate-950">
             <button
               type="button"
-              onClick={() => setActiveTab("all")}
+              onClick={() => handleSelectTab("all")}
               className={`rounded-md px-2.5 py-1 transition-all ${
                 activeTab === "all"
                   ? "bg-white font-bold text-slate-900 shadow-sm dark:bg-slate-800 dark:text-slate-100"
@@ -170,62 +174,58 @@ export function MultiSourceChartsView({
             >
               Semua Sumber
             </button>
-            {hasOpenMeteo && (
-              <button
-                type="button"
-                onClick={() => setActiveTab("open-meteo")}
-                className={`flex items-center gap-1 rounded-md px-2.5 py-1 transition-all ${
-                  activeTab === "open-meteo"
-                    ? "bg-white font-bold text-sky-600 shadow-sm dark:bg-slate-800 dark:text-sky-400"
-                    : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
-                }`}
-              >
-                <CloudSun className="h-3 w-3" />
-                <span>Open-Meteo</span>
-              </button>
-            )}
-            {hasNasa && (
-              <button
-                type="button"
-                onClick={() => setActiveTab("nasa-power")}
-                className={`flex items-center gap-1 rounded-md px-2.5 py-1 transition-all ${
-                  activeTab === "nasa-power"
-                    ? "bg-white font-bold text-amber-600 shadow-sm dark:bg-slate-800 dark:text-amber-400"
-                    : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
-                }`}
-              >
-                <Globe className="h-3 w-3" />
-                <span>NASA POWER</span>
-              </button>
-            )}
-            {hasBmkg && (
-              <button
-                type="button"
-                onClick={() => setActiveTab("bmkg")}
-                className={`flex items-center gap-1 rounded-md px-2.5 py-1 transition-all ${
-                  activeTab === "bmkg"
-                    ? "bg-white font-bold text-emerald-600 shadow-sm dark:bg-slate-800 dark:text-emerald-400"
-                    : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
-                }`}
-              >
-                <Radio className="h-3 w-3" />
-                <span>BMKG</span>
-              </button>
-            )}
-            {hasTraining && (
-              <button
-                type="button"
-                onClick={() => setActiveTab("training")}
-                className={`flex items-center gap-1 rounded-md px-2.5 py-1 transition-all ${
-                  activeTab === "training"
-                    ? "bg-white font-bold text-purple-600 shadow-sm dark:bg-slate-800 dark:text-purple-400"
-                    : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
-                }`}
-              >
-                <Activity className="h-3 w-3" />
-                <span>Data Training</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => handleSelectTab("open-meteo")}
+              className={`flex items-center gap-1 rounded-md px-2.5 py-1 transition-all ${
+                activeTab === "open-meteo"
+                  ? "bg-white font-bold text-sky-600 shadow-sm dark:bg-slate-800 dark:text-sky-400"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+              }`}
+            >
+              <CloudSun className="h-3 w-3" />
+              <span>Open-Meteo</span>
+              {!hasOpenMeteo && <span className="text-[9px] opacity-60">(kosong)</span>}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectTab("nasa-power")}
+              className={`flex items-center gap-1 rounded-md px-2.5 py-1 transition-all ${
+                activeTab === "nasa-power"
+                  ? "bg-white font-bold text-amber-600 shadow-sm dark:bg-slate-800 dark:text-amber-400"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+              }`}
+            >
+              <Globe className="h-3 w-3" />
+              <span>NASA POWER</span>
+              {!hasNasa && <span className="text-[9px] opacity-60">(kosong)</span>}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectTab("bmkg")}
+              className={`flex items-center gap-1 rounded-md px-2.5 py-1 transition-all ${
+                activeTab === "bmkg"
+                  ? "bg-white font-bold text-emerald-600 shadow-sm dark:bg-slate-800 dark:text-emerald-400"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+              }`}
+            >
+              <Radio className="h-3 w-3" />
+              <span>BMKG</span>
+              {!hasBmkg && <span className="text-[9px] opacity-60">(kosong)</span>}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectTab("training")}
+              className={`flex items-center gap-1 rounded-md px-2.5 py-1 transition-all ${
+                activeTab === "training"
+                  ? "bg-white font-bold text-purple-600 shadow-sm dark:bg-slate-800 dark:text-purple-400"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+              }`}
+            >
+              <Activity className="h-3 w-3" />
+              <span>Data Training</span>
+              {!hasTraining && <span className="text-[9px] opacity-60">(kosong)</span>}
+            </button>
           </div>
         </div>
 
@@ -302,6 +302,25 @@ export function MultiSourceChartsView({
             isDark={isDark}
           />
         )}
+        {activeTab === "open-meteo" && !hasOpenMeteo && (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-sky-300 bg-sky-50/50 p-8 text-center dark:border-sky-800/60 dark:bg-sky-950/20">
+            <CloudSun className="mb-2 h-8 w-8 text-sky-500" />
+            <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+              Data Open-Meteo Belum Diambil
+            </h4>
+            <p className="mt-1 max-w-sm text-xs text-slate-500 dark:text-slate-400">
+              Silakan ambil dataset Open-Meteo pada Step 2 (Dataset Spasial) untuk melihat grafik telemetri resolusi tinggi.
+            </p>
+            <button
+              onClick={onNavigateToData}
+              type="button"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-500"
+            >
+              <span>Ambil Data di Step 2</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
 
         {/* Panel NASA POWER */}
         {(activeTab === "all" || activeTab === "nasa-power") && hasNasa && nasaData && (
@@ -318,6 +337,25 @@ export function MultiSourceChartsView({
             axisStroke={axisStroke}
             isDark={isDark}
           />
+        )}
+        {activeTab === "nasa-power" && !hasNasa && (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-amber-300 bg-amber-50/50 p-8 text-center dark:border-amber-800/60 dark:bg-amber-950/20">
+            <Globe className="mb-2 h-8 w-8 text-amber-500" />
+            <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+              Data NASA POWER Belum Diambil
+            </h4>
+            <p className="mt-1 max-w-sm text-xs text-slate-500 dark:text-slate-400">
+              Silakan ambil dataset NASA POWER pada Step 2 (Dataset Spasial) untuk melihat grafik observasi satelit.
+            </p>
+            <button
+              onClick={onNavigateToData}
+              type="button"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-500"
+            >
+              <span>Ambil Data di Step 2</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         )}
 
         {/* Panel BMKG */}
@@ -336,6 +374,25 @@ export function MultiSourceChartsView({
             isDark={isDark}
           />
         )}
+        {activeTab === "bmkg" && !hasBmkg && (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 p-8 text-center dark:border-emerald-800/60 dark:bg-emerald-950/20">
+            <Radio className="mb-2 h-8 w-8 text-emerald-500" />
+            <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+              Data BMKG Belum Diambil
+            </h4>
+            <p className="mt-1 max-w-sm text-xs text-slate-500 dark:text-slate-400">
+              Silakan ambil dataset BMKG tingkat kecamatan/desa pada Step 2 (Dataset Spasial).
+            </p>
+            <button
+              onClick={onNavigateToData}
+              type="button"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
+            >
+              <span>Ambil Data di Step 2</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
 
         {/* Panel Data Training */}
         {(activeTab === "all" || activeTab === "training") && hasTraining && trainingData && (
@@ -352,6 +409,17 @@ export function MultiSourceChartsView({
             axisStroke={axisStroke}
             isDark={isDark}
           />
+        )}
+        {activeTab === "training" && !hasTraining && (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-purple-300 bg-purple-50/50 p-8 text-center dark:border-purple-800/60 dark:bg-purple-950/20">
+            <Activity className="mb-2 h-8 w-8 text-purple-500" />
+            <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+              Data Training Belum Dijalankan
+            </h4>
+            <p className="mt-1 max-w-sm text-xs text-slate-500 dark:text-slate-400">
+              Silakan latih model pada Step 3 (Model Training) untuk menghasilkan data runtun waktu rekayasa fitur.
+            </p>
+          </div>
         )}
       </div>
     </div>

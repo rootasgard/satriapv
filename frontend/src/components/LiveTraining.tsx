@@ -106,6 +106,33 @@ export function LiveTraining({
         </div>
       </div>
 
+      {/* Badge Arsitektur Ensemble & Kalibrasi BMKG */}
+      {(metrics.ensemble_weights || metrics.bmkg_site_adaptation_status) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/90 bg-slate-50/80 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-950/60">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-slate-700 dark:text-slate-300">
+              Bobot Stacking:
+            </span>
+            {metrics.ensemble_weights && (
+              <div className="flex items-center gap-1.5 font-mono text-[11px]">
+                <span className="rounded bg-amber-500/10 px-2 py-0.5 font-medium text-amber-700 dark:text-amber-300 border border-amber-500/20">
+                  XGBoost (wA): {(metrics.ensemble_weights.nasa_submodel_wA ?? 0.55).toFixed(2)}
+                </span>
+                <span className="rounded bg-sky-500/10 px-2 py-0.5 font-medium text-sky-700 dark:text-sky-300 border border-sky-500/20">
+                  LightGBM (wB): {(metrics.ensemble_weights.openmeteo_submodel_wB ?? 0.45).toFixed(2)}
+                </span>
+              </div>
+            )}
+          </div>
+          {metrics.bmkg_site_adaptation_status && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              {metrics.bmkg_site_adaptation_status}
+            </span>
+          )}
+        </div>
+      )}
+
       {/* Progress Bar Indikator Status On-Demand */}
       <div>
         <div className="flex justify-between items-center text-xs text-slate-600 dark:text-slate-400 mb-1.5">

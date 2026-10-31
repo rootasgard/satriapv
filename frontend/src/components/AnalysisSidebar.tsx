@@ -28,7 +28,7 @@ const menuItems = [
 export function AnalysisSidebar({ activeMenu, onMenuChange, configuration, isOpen, onToggle }: AnalysisSidebarProps) {
   return (
     <aside
-      className={`h-fit rounded-xl border border-slate-200/90 bg-white shadow-sm transition-all duration-200 dark:border-slate-800 dark:bg-slate-900 dark:shadow-xl lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto ${
+      className={`w-full rounded-xl border border-slate-200/90 bg-white shadow-sm transition-all duration-200 dark:border-slate-800 dark:bg-slate-900 dark:shadow-xl lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto ${
         isOpen ? "p-3.5 lg:p-4" : "p-2"
       }`}
       aria-label="Navigasi alur kerja SATRIA-PV"

@@ -23,7 +23,7 @@ from api_fetcher import (
     INDONESIAN_REGIONS,
     resolve_region_name,
 )
-from physics_engine import enrich_physics_features
+from physics_engine import enrich_physics_features, compute_energy_yield_prediction
 from ml_engine import MLEngine, FEATURE_COLS
 from xai_engine import XAIEngine
 from policy_engine import PolicyEngine
@@ -154,6 +154,10 @@ def run_analysis(req: AnalyzeRequest):
 
     # Sinkronisasi ringkasan modul spasial dengan perhitungan Tm_Faiman fisis aktual
     spatial_summary["avg_module_temp"] = float(np.round(df_engineered["Tm_Faiman"].mean(), 1))
+    spatial_summary["avg_module_temp_c"] = spatial_summary["avg_module_temp"]
+    spatial_summary["avg_ambient_temp_c"] = float(np.round(df_engineered["Ta"].mean(), 1))
+    spatial_summary["avg_uvb_radiation_wm2"] = spatial_summary["avg_uvb_radiation"]
+    spatial_summary["avg_humidity_percent"] = spatial_summary["avg_humidity"]
 
     # 3. On-demand ML training & Preskripsi Material
     trials = max(3, min(20, req.n_trials or 5))
@@ -161,12 +165,18 @@ def run_analysis(req: AnalyzeRequest):
         df_engineered, n_trials=trials
     )
 
-    # 4. Explainable AI (SHAP & LIME)
+    # 4. Proyeksi Energi Listrik (Energy Yield Prediction) berbasis Faiman & koreksi termal SHJ
+    mean_unmitigated_plr = float(np.mean(df_engineered["Target_PLR"]))
+    energy_yield = compute_energy_yield_prediction(
+        df_engineered, prescriptive_recipe, unmitigated_plr=mean_unmitigated_plr
+    )
+
+    # 5. Explainable AI (SHAP & LIME)
     xai_explanation = xai_engine.explain(
         ml_engine.model, ml_engine.scaler, df_engineered
     )
 
-    # 5. Dynamic Policy Recommendation
+    # 6. Dynamic Policy Recommendation
     policy_recommendation = policy_engine.generate_recommendation(
         lat=lat,
         lon=lon,
@@ -175,6 +185,17 @@ def run_analysis(req: AnalyzeRequest):
         avg_tm=spatial_summary["avg_module_temp"],
         prescribed_zno_nm=prescriptive_recipe["zno_buffer_thickness_nm"],
     )
+
+    # Sinkronisasi narasi kebijakan strategis dengan estimasi produksi kWh/m2
+    if "Dengan proyeksi produksi" not in policy_recommendation.get("strategic_action", ""):
+        period_days = energy_yield.get("period_days", 365)
+        yield_val = energy_yield.get("total_energy_yield_kwh_m2", energy_yield["annual_energy_yield_kwh_m2"])
+        policy_recommendation["strategic_action"] = (
+            f"Dengan proyeksi produksi {yield_val} kWh/m² ({period_days} hari) dan proteksi UVID, "
+            f"alokasi modul SHJ terpreskripsi di {region_label} mampu menghemat potensi kerugian energi termal "
+            f"hingga {energy_yield['thermal_derating_loss_percent']}% dibanding modul konvensional. "
+            + policy_recommendation["strategic_action"]
+        )
 
     # Keep daily NASA POWER points intact; thin hourly Open-Meteo output for rendering.
     sample_stride = 12 if req.source == "open-meteo" else 1
@@ -192,7 +213,7 @@ def run_analysis(req: AnalyzeRequest):
         for ts, row in df_sampled.iterrows()
     ]
 
-    # Respons JSON terstruktur sesuai Section 5 plan.md
+    # Respons JSON terstruktur sesuai Section 2 plan.md
     return {
         "location_info": {
             "latitude": round(lat, 4),
@@ -202,6 +223,7 @@ def run_analysis(req: AnalyzeRequest):
         "spatial_temporal_summary": spatial_summary,
         "training_metrics": training_metrics,
         "prescriptive_material_recipe": prescriptive_recipe,
+        "energy_yield_prediction": energy_yield,
         "xai_explanation": xai_explanation,
         "dynamic_policy_recommendation": policy_recommendation,
         # Field pendukung visualisasi grafik spasial-temporal
@@ -413,6 +435,11 @@ def cli():
         print(f"Boron Doping:   {res['prescriptive_material_recipe']['p_emitter_boron_doping_percent']}%")
         print(f"Indium Saving:  {res['prescriptive_material_recipe']['indium_saving_percent']}%")
         print(f"Target PCE:     {res['prescriptive_material_recipe']['target_pce_percent']}%")
+        print(f"Annual Yield:   {res['energy_yield_prediction']['annual_energy_yield_kwh_m2']} kWh/m²")
+        print(f"Baseline Yield: {res['energy_yield_prediction']['baseline_unadapted_yield_kwh_m2']} kWh/m²")
+        print(f"Saved Energy:   +{res['energy_yield_prediction']['saved_energy_via_prescription_kwh_m2']} kWh/m²")
+        print(f"PR Score:       {res['energy_yield_prediction']['performance_ratio_pr_percent']}%")
+        print(f"Thermal Loss:   {res['energy_yield_prediction']['thermal_derating_loss_percent']}%")
         print(f"Sumber Silika:  {res['dynamic_policy_recommendation']['silica_supply_source']}")
         print(f"Nilai Tambah:   {res['dynamic_policy_recommendation']['economic_value_added_multiplier']}")
         print("=======================================================\n")

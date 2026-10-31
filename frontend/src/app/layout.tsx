@@ -3,7 +3,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/context/ThemeContext";
 
 export const metadata: Metadata = {
-  title: "SATRIA-PV | AI Decision Support System untuk Sel Surya SHJ & Hilirisasi Silika",
+  title: "SATRIA-PV | Site-Adaptive Tropical Resilient Intelligent Architecture for Photovoltaics",
   description:
     "Sistem Pendukung Keputusan Berbasis AI untuk preskripsi rekayasa material sel surya Silicon Heterojunction (SHJ) dan perumusan kebijakan hilirisasi silika nasional di Indonesia.",
   keywords: [

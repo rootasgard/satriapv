@@ -113,3 +113,123 @@ def enrich_physics_features(df: pd.DataFrame) -> pd.DataFrame:
 
     return df_out
 
+
+def compute_energy_yield_prediction(
+    df: pd.DataFrame,
+    prescriptive_recipe: dict,
+    unmitigated_plr: float = 1.78,
+) -> dict:
+    """
+    Estimasi Output Energi Listrik (Energy Yield Prediction) berbasis parameter iklim dan model termal:
+    1. Temperatur Operasional Modul (Tm) - Model Faiman
+    2. Efisiensi Terkoreksi Temperatur: eta_pv = eta_ref * [1 + gamma_T * (Tm - 25)]
+    3. Total Energy Yield = sum( (G / 1000) * eta_pv * BOS * deg ) — sesuai durasi periode aktual data.
+       TIDAK disetahunkan; nilai mencerminkan total kWh/m² selama periode yang dikirim.
+    """
+    g = np.maximum(0.0, df["GHI"].values)
+    tm = df["Tm_Faiman"].values if "Tm_Faiman" in df.columns else df["Ta"].values
+
+    # --- Deteksi durasi langkah waktu (jam) ---
+    if isinstance(df.index, pd.DatetimeIndex) and len(df) > 1:
+        dt_hours = max(1.0, float((df.index[1] - df.index[0]).total_seconds() / 3600.0))
+    else:
+        dt_hours = 24.0 if len(df) <= 400 else 1.0
+
+    # --- Informasi periode aktual dari DatetimeIndex ---
+    if isinstance(df.index, pd.DatetimeIndex) and len(df) > 0:
+        period_start = df.index.min()
+        period_end = df.index.max()
+        period_days = max(1, (period_end - period_start).days + 1)
+        # Bulan unik yang benar-benar tercakup dalam data
+        months_in_data = sorted(df.index.month.unique().tolist())
+    else:
+        period_days = int(len(df) * dt_hours / 24)
+        months_in_data = list(range(1, 13))
+
+    period_months = len(months_in_data)
+
+    # --- Parameter efisiensi SHJ terpreskripsi ---
+    pce_adapted = float(prescriptive_recipe.get("target_pce_percent", 18.48)) / 100.0
+    plr_adapted = float(prescriptive_recipe.get("estimated_plr_percent_per_year", 1.35)) / 100.0
+    gamma_t_shj = -0.0026
+
+    # --- Parameter efisiensi modul konvensional baseline ---
+    pce_base = 0.176
+    plr_base = max(float(unmitigated_plr) / 100.0, 0.0185)
+    gamma_t_base = -0.0035
+
+    # Faktor BOS ~88%
+    bos_efficiency = 0.88
+
+    eta_pv_adapted = np.maximum(0.02, pce_adapted * (1.0 + gamma_t_shj * (tm - 25.0)))
+    eta_pv_base = np.maximum(0.02, pce_base * (1.0 + gamma_t_base * (tm - 25.0)))
+
+    # Degradasi rata-rata tahun pertama (0.5 × PLR)
+    deg_factor_adapted = max(0.5, 1.0 - plr_adapted * 0.5)
+    deg_factor_base = max(0.5, 1.0 - plr_base * 0.5)
+
+    # --- Total energi aktual selama periode (kWh/m²) — TANPA normalisasi tahunan ---
+    ey_adapted_steps = (g / 1000.0) * eta_pv_adapted * bos_efficiency * deg_factor_adapted * dt_hours
+    ey_base_steps = (g / 1000.0) * eta_pv_base * bos_efficiency * deg_factor_base * dt_hours
+
+    total_adapted = float(np.sum(ey_adapted_steps))
+    total_base = float(np.sum(ey_base_steps))
+    saved_energy = max(0.0, total_adapted - total_base)
+
+    # --- Konversi ke Specific Energy Yield (kWh/kWp) untuk periode yang sama ---
+    total_kwp = float(np.round(total_adapted / (pce_adapted + 1e-9), 1))
+    base_kwp = float(np.round(total_base / (pce_base + 1e-9), 1))
+    saved_kwp = float(np.round(max(0.0, total_kwp - base_kwp), 1))
+
+    # --- Rugi-rugi derating termal (%) ---
+    e_ideal_adapted = np.sum((g / 1000.0) * pce_adapted * bos_efficiency * dt_hours)
+    e_actual_thermal = np.sum((g / 1000.0) * eta_pv_adapted * bos_efficiency * dt_hours)
+    thermal_loss_pct = (
+        float(((e_ideal_adapted - e_actual_thermal) / (e_ideal_adapted + 1e-9)) * 100.0)
+        if e_ideal_adapted > 0 else 6.8
+    )
+
+    # --- Performance Ratio (PR %) ---
+    e_stc_unweighted = np.sum((g / 1000.0) * pce_adapted * dt_hours)
+    pr_pct = (
+        float((np.sum(ey_adapted_steps) / (e_stc_unweighted + 1e-9)) * 100.0)
+        if e_stc_unweighted > 0 else 82.4
+    )
+
+    # --- Breakdown energi per bulan (hanya bulan yang ada dalam data) ---
+    if isinstance(df.index, pd.DatetimeIndex) and period_months > 0:
+        df_temp = pd.DataFrame({"ey": ey_adapted_steps, "ey_base": ey_base_steps}, index=df.index)
+        monthly_group = df_temp.groupby(df_temp.index.month)["ey"].sum()
+        # Hasilkan list berurutan sesuai bulan aktual dalam data
+        monthly_yield = [
+            float(np.round(monthly_group.get(m, 0.0), 2))
+            for m in months_in_data
+        ]
+    else:
+        # Fallback: distribusi profil tropik Indonesia, diturunkan ke total aktual
+        season_weights = np.array([0.077, 0.073, 0.081, 0.084, 0.091, 0.089,
+                                    0.090, 0.094, 0.092, 0.087, 0.078, 0.069])
+        season_weights = season_weights / season_weights.sum()
+        monthly_yield = [float(np.round(total_adapted * w, 2)) for w in season_weights]
+
+    return {
+        # --- Nilai total selama periode (bukan per tahun) ---
+        "annual_energy_yield_kwh_m2": float(np.round(total_adapted, 2)),   # alias kompatibel lama
+        "total_energy_yield_kwh_m2": float(np.round(total_adapted, 2)),
+        "baseline_unadapted_yield_kwh_m2": float(np.round(total_base, 2)),
+        "saved_energy_via_prescription_kwh_m2": float(np.round(saved_energy, 2)),
+        "annual_energy_yield_kwh_kwp": total_kwp,                           # alias kompatibel lama
+        "total_energy_yield_kwh_kwp": total_kwp,
+        "baseline_unadapted_yield_kwh_kwp": base_kwp,
+        "saved_energy_via_prescription_kwh_kwp": saved_kwp,
+        "performance_ratio_pr_percent": float(np.round(np.clip(pr_pct, 60.0, 95.0), 1)),
+        "thermal_derating_loss_percent": float(np.round(np.clip(thermal_loss_pct, 0.5, 25.0), 1)),
+        "reference_citation": "Kivambe et al. (2025) & Faiman Thermal Model",
+        # --- Metadata periode aktual ---
+        "period_days": period_days,
+        "period_months": period_months,
+        "months_in_data": months_in_data,           # [1, 2, ..., N] — nomor bulan dalam data
+        # --- Breakdown bulanan (sesuai bulan aktual dalam data, bukan selalu 12) ---
+        "monthly_yield_breakdown_kwh_m2": monthly_yield,
+    }
+

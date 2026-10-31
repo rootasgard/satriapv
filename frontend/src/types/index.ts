@@ -6,12 +6,23 @@ export interface LocationInfo {
 
 export interface SpatialTemporalSummary {
   avg_uvb_radiation: number; // kJ/m2 or normalized
+  avg_uvb_radiation_wm2?: number;
+  avg_ambient_temp_c?: number;
   avg_module_temp: number;   // °C
+  avg_module_temp_c?: number;
   avg_humidity: number;      // %
+  avg_humidity_percent?: number;
 }
 
 export interface TrainingMetrics {
   model_name: string;
+  model_architecture?: string;
+  ensemble_weights?: {
+    nasa_submodel_wA?: number;
+    openmeteo_submodel_wB?: number;
+    [key: string]: number | undefined;
+  };
+  bmkg_site_adaptation_status?: string;
   r2_score: number | null;
   mae: number;
   rmse: number;
@@ -50,6 +61,24 @@ export interface DynamicPolicyRecommendation {
   economic_value_added_multiplier: string;
 }
 
+export interface EnergyYieldPrediction {
+  annual_energy_yield_kwh_m2: number;
+  baseline_unadapted_yield_kwh_m2: number;
+  saved_energy_via_prescription_kwh_m2: number;
+  annual_energy_yield_kwh_kwp?: number;
+  baseline_unadapted_yield_kwh_kwp?: number;
+  saved_energy_via_prescription_kwh_kwp?: number;
+  total_energy_yield_kwh_m2?: number;
+  total_energy_yield_kwh_kwp?: number;
+  period_days?: number;
+  period_months?: number;
+  months_in_data?: number[];
+  performance_ratio_pr_percent: number;
+  thermal_derating_loss_percent: number;
+  reference_citation?: string;
+  monthly_yield_breakdown_kwh_m2: number[];
+}
+
 export interface ChartDataPoint {
   timestamp: string;
   GHI: number;
@@ -73,6 +102,7 @@ export interface AnalysisResponse {
   spatial_temporal_summary: SpatialTemporalSummary;
   training_metrics: TrainingMetrics;
   prescriptive_material_recipe: PrescriptiveMaterialRecipe;
+  energy_yield_prediction?: EnergyYieldPrediction;
   xai_explanation: XAIExplanation;
   dynamic_policy_recommendation: DynamicPolicyRecommendation;
   chart_data?: ChartDataPoint[];

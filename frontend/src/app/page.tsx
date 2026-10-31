@@ -6,7 +6,7 @@ import { api, type BmkgDistrictOption, type LocationDataResponse } from "@/servi
 import type { AnalysisResponse } from "@/types";
 import { AnalysisSidebar, type WorkspaceMenu } from "@/components/AnalysisSidebar";
 import type { DataSource, TemporalResolution, VisualType } from "@/components/AnalysisSidebar";
-import { MultiSourceChartsView } from "@/components/MultiSourceChartsView";
+import { MultiSourceChartsView, type ChartSourceTab } from "@/components/MultiSourceChartsView";
 import { MultiSourceDataView } from "@/components/MultiSourceDataView";
 import { MapPicker } from "@/components/MapPicker";
 import { WeatherCharts } from "@/components/WeatherCharts";
@@ -14,6 +14,7 @@ import { LiveTraining } from "@/components/LiveTraining";
 import { Solar3DView } from "@/components/Solar3DView";
 import { XaiDashboard } from "@/components/XaiDashboard";
 import { PolicyPanel } from "@/components/PolicyPanel";
+import { EnergyYieldCard } from "@/components/EnergyYieldCard";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 const sidebarFieldClass =
@@ -71,10 +72,11 @@ export default function HomePage() {
 
   // State untuk Training & Hasil Preskriptif
   const [trainingSource, setTrainingSource] = useState<DataSource>("open-meteo");
+  const [trainingArchitecture, setTrainingArchitecture] = useState<"ensemble" | "open-meteo" | "nasa-power">("ensemble");
   const [nTrials, setNTrials] = useState(5);
   const [visualType, setVisualType] = useState<VisualType>("line");
-  const [visualParam, setVisualParam] = useState("GHI");
-  const [prescriptiveView, setPrescriptiveView] = useState<"model" | "analysis">("model");
+  const [chartSourceTab, setChartSourceTab] = useState<ChartSourceTab>("all");
+  const [prescriptiveView, setPrescriptiveView] = useState<"model" | "energy" | "xai">("model");
   const [training, setTraining] = useState(false);
   const [analysisLoading, setAnalysisLoading] = useState(false);
   const [backendConnected, setBackendConnected] = useState<boolean | null>(null);
@@ -232,13 +234,23 @@ export default function HomePage() {
 
   // Eksekusi Model ML Training — menggunakan data & periode dari Step 2
   const runTraining = useCallback(async () => {
-    const srcData = trainingSource === "nasa-power" ? nasaData : openMeteoData;
-    const srcStartDate = trainingSource === "nasa-power" ? nasaStartDate : openMeteoStartDate;
-    const srcEndDate = trainingSource === "nasa-power" ? nasaEndDate : openMeteoEndDate;
+    const isEnsemble = trainingArchitecture === "ensemble";
+    const srcData = isEnsemble
+      ? (openMeteoData || nasaData)
+      : trainingArchitecture === "nasa-power"
+        ? nasaData
+        : openMeteoData;
+
+    const effectiveSource = isEnsemble
+      ? (openMeteoData ? "open-meteo" : "nasa-power")
+      : trainingArchitecture;
+
+    const srcStartDate = effectiveSource === "nasa-power" ? nasaStartDate : openMeteoStartDate;
+    const srcEndDate = effectiveSource === "nasa-power" ? nasaEndDate : openMeteoEndDate;
 
     if (!srcData) {
       setAnalysisError(
-        `Ambil data ${trainingSource === "nasa-power" ? "NASA POWER" : "Open-Meteo"} di Step 2 (Dataset Spasial) terlebih dahulu sebelum melatih model.`
+        `Ambil data ${isEnsemble ? "NASA POWER atau Open-Meteo" : trainingArchitecture === "nasa-power" ? "NASA POWER" : "Open-Meteo"} di Step 2 (Dataset Spasial) terlebih dahulu sebelum melatih model.`
       );
       return;
     }
@@ -254,11 +266,48 @@ export default function HomePage() {
         start_date: srcStartDate,
         end_date: srcEndDate,
         n_trials: nTrials,
-        source: trainingSource as "open-meteo" | "nasa-power",
+        source: effectiveSource as "open-meteo" | "nasa-power",
       });
       setResult(response);
       setBackendConnected(true);
     } catch (error) {
+      // Fallback ke serverless Web Worker jika backend Python tidak terhubung
+      try {
+        if (typeof window !== "undefined" && window.Worker) {
+          const worker = new Worker("/workers/ml-worker.js");
+          const workerPromise = new Promise<AnalysisResponse>((resolve, reject) => {
+            worker.onmessage = (e) => {
+              if (e.data.type === "ANALYSIS_SUCCESS") resolve(e.data.data);
+              else reject(new Error(e.data.error || "Web Worker execution error"));
+              worker.terminate();
+            };
+            worker.onerror = (err) => {
+              reject(err);
+              worker.terminate();
+            };
+          });
+
+          worker.postMessage({
+            type: "RUN_ANALYSIS",
+            payload: {
+              latitude: selectedLat,
+              longitude: selectedLon,
+              region_name: selectedName,
+              start_date: srcStartDate,
+              end_date: srcEndDate,
+              n_trials: nTrials,
+            },
+          });
+
+          const fallbackResult = await workerPromise;
+          setResult(fallbackResult);
+          setBackendConnected(false);
+          setAnalysisError(null);
+          return;
+        }
+      } catch {
+        // Fallback worker gagal, teruskan pesan kesalahan asli
+      }
       setBackendConnected(false);
       setAnalysisError(error instanceof Error ? error.message : "Training gagal dijalankan.");
     } finally {
@@ -269,10 +318,10 @@ export default function HomePage() {
 
   const trainingVisualization: LocationDataResponse | null = result?.chart_data?.length
     ? {
-        source: `${trainingSource === "nasa-power" ? "NASA POWER" : "Open-Meteo"} · data training`,
-        temporal_resolution: "sesuai periode training",
-        rows: result.chart_data.map((point) => ({ ...point })),
-      }
+      source: `${trainingSource === "nasa-power" ? "NASA POWER" : "Open-Meteo"} · data training`,
+      temporal_resolution: "sesuai periode training",
+      rows: result.chart_data.map((point) => ({ ...point })),
+    }
     : null;
 
   // Nilai Heatmap untuk Peta
@@ -362,11 +411,10 @@ export default function HomePage() {
               return (
                 <label
                   key={item.id}
-                  className={`flex min-h-7 cursor-pointer items-center justify-between rounded-md px-2 py-1 text-xs transition-colors ${
-                    isChecked
+                  className={`flex min-h-7 cursor-pointer items-center justify-between rounded-md px-2 py-1 text-xs transition-colors ${isChecked
                       ? "bg-amber-500/10 text-slate-900 font-semibold dark:text-slate-100"
                       : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <input
@@ -384,11 +432,10 @@ export default function HomePage() {
                     <span className="text-[11px] truncate">{item.label}</span>
                   </div>
                   <span
-                    className={`font-mono text-[9px] px-1 py-0.2 rounded font-bold shrink-0 ${
-                      isSupportedByBmkg
+                    className={`font-mono text-[9px] px-1 py-0.2 rounded font-bold shrink-0 ${isSupportedByBmkg
                         ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                         : "bg-sky-500/10 text-sky-600 dark:text-sky-400"
-                    }`}
+                      }`}
                   >
                     {isSupportedByBmkg ? "Semua" : "NASA / Meteo"}
                   </span>
@@ -429,11 +476,10 @@ export default function HomePage() {
 
         <div className="flex flex-col gap-1.5 rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-slate-950/70">
           {/* NASA POWER badge */}
-          <div className={`flex items-start gap-2 rounded-md px-2 py-1.5 text-[10px] transition-colors ${
-            nasaData
+          <div className={`flex items-start gap-2 rounded-md px-2 py-1.5 text-[10px] transition-colors ${nasaData
               ? "bg-sky-500/10 text-sky-800 dark:text-sky-300"
               : "text-slate-400 dark:text-slate-600"
-          }`}>
+            }`}>
             <span className={`mt-0.5 h-2 w-2 shrink-0 rounded-full ${nasaData ? "bg-sky-500" : "bg-slate-300 dark:bg-slate-700"}`} />
             <div className="min-w-0">
               <span className="font-bold block">NASA POWER</span>
@@ -448,11 +494,10 @@ export default function HomePage() {
           </div>
 
           {/* Open-Meteo badge */}
-          <div className={`flex items-start gap-2 rounded-md px-2 py-1.5 text-[10px] transition-colors ${
-            openMeteoData
+          <div className={`flex items-start gap-2 rounded-md px-2 py-1.5 text-[10px] transition-colors ${openMeteoData
               ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
               : "text-slate-400 dark:text-slate-600"
-          }`}>
+            }`}>
             <span className={`mt-0.5 h-2 w-2 shrink-0 rounded-full ${openMeteoData ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"}`} />
             <div className="min-w-0">
               <span className="font-bold block">Open-Meteo</span>
@@ -467,27 +512,55 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Pilih sumber — hanya tampil jika keduanya tersedia */}
-        {(nasaData || openMeteoData) && (
-          <label className={sidebarLabelClass}>
-            Sumber Dataset Training
-            <select
-              className={sidebarFieldClass}
-              value={trainingSource === "bmkg" ? "open-meteo" : trainingSource}
-              onChange={(event) => setTrainingSource(event.target.value as DataSource)}
-            >
-              <option value="open-meteo" disabled={!openMeteoData}>
-                Open-Meteo{!openMeteoData ? " (belum ada data)" : ""}
-              </option>
-              <option value="nasa-power" disabled={!nasaData}>
-                NASA POWER{!nasaData ? " (belum ada data)" : ""}
-              </option>
-            </select>
-          </label>
+        {/* Pipeline Arsitektur Model Pelatihan */}
+        <label className={sidebarLabelClass}>
+          Arsitektur Model Pelatihan
+          <select
+            className={sidebarFieldClass}
+            value={trainingArchitecture}
+            onChange={(event) =>
+              setTrainingArchitecture(
+                event.target.value as "ensemble" | "open-meteo" | "nasa-power"
+              )
+            }
+          >
+            <option value="ensemble">
+              Two-Stage Ensemble (XGBoost + LightGBM + BMKG)
+            </option>
+            <option value="open-meteo" disabled={!openMeteoData}>
+              Sub-Model B: Open-Meteo Focus (LightGBM)
+            </option>
+            <option value="nasa-power" disabled={!nasaData}>
+              Sub-Model A: NASA POWER Focus (XGBoost)
+            </option>
+          </select>
+        </label>
+
+        {/* Visualisasi Pipeline Two-Stage Ensemble */}
+        {trainingArchitecture === "ensemble" && (
+          <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-2.5 text-[10px] leading-relaxed dark:border-amber-500/30 dark:bg-amber-950/20">
+            <div className="flex items-center gap-1.5 font-bold text-amber-800 dark:text-amber-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+              <span>Multi-Model Stacking &amp; Kalibrasi</span>
+            </div>
+            <ul className="mt-1 space-y-1 text-slate-600 dark:text-slate-400">
+              <li>
+                <strong className="text-slate-800 dark:text-slate-200">Tahap 1:</strong> Stacking XGBoost (NASA POWER makro) + LightGBM (Open-Meteo mikroklimat).
+              </li>
+              <li>
+                <strong className="text-slate-800 dark:text-slate-200">Tahap 2:</strong> Site-adaptation &amp; kalibrasi bias ground-truth BMKG.
+              </li>
+            </ul>
+          </div>
         )}
 
         <label className={sidebarLabelClass}>
-          Trial Bayesian Optuna: <span className="font-mono text-amber-600 dark:text-amber-400 font-bold">{nTrials}</span>
+          <div className="flex items-center justify-between">
+            <span>Trial Bayesian Optuna</span>
+            <span className="font-mono font-bold text-amber-600 dark:text-amber-400">
+              {nTrials} iterasi
+            </span>
+          </div>
           <input
             type="range"
             min="3"
@@ -496,6 +569,9 @@ export default function HomePage() {
             onChange={(event) => setNTrials(Number(event.target.value))}
             className="w-full accent-amber-500 cursor-pointer"
           />
+          <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400 leading-tight">
+            Iterasi TPE untuk mencari nilai optimal parameter <em>learning rate</em>, <em>depth</em>, dan <em>subsample</em>.
+          </span>
         </label>
 
         {!nasaData && !openMeteoData ? (
@@ -516,32 +592,22 @@ export default function HomePage() {
     ) : activeMenu === "visualize" ? (
       <div className="flex flex-col gap-3">
         <label className={sidebarLabelClass}>
-          Bentuk Grafik
+          Sumber API
           <select
             className={sidebarFieldClass}
-            value={visualType}
-            onChange={(event) => setVisualType(event.target.value as VisualType)}
+            value={chartSourceTab}
+            onChange={(event) => setChartSourceTab(event.target.value as ChartSourceTab)}
           >
-            <option value="line">Plot Garis (Line Chart)</option>
-            <option value="area">Area Spektral (Area Chart)</option>
-            <option value="bar">Diagram Batang (Bar Chart)</option>
-            <option value="pie">Komposisi (Pie Chart)</option>
+            <option value="open-meteo">Open-Meteo</option>
+            <option value="nasa-power">NASA POWER</option>
+            <option value="bmkg">BMKG</option>
+            <option value="training">Data Training</option>
+            <option value="all">Semua Sumber</option>
           </select>
         </label>
-        <label className={sidebarLabelClass}>
-          Parameter Ditampilkan
-          <select
-            className={sidebarFieldClass}
-            value={visualParam}
-            onChange={(event) => setVisualParam(event.target.value)}
-          >
-            {parameters.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <p className="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
+          Format kurva dan pemilihan parameter telemetri dapat diatur langsung pada panel grafik.
+        </p>
       </div>
     ) : (
       <div className="flex flex-col gap-3">
@@ -550,10 +616,11 @@ export default function HomePage() {
           <select
             className={sidebarFieldClass}
             value={prescriptiveView}
-            onChange={(event) => setPrescriptiveView(event.target.value as "model" | "analysis")}
+            onChange={(event) => setPrescriptiveView(event.target.value as "model" | "energy" | "xai")}
           >
-            <option value="model">Model 3D Lapisan Sel Surya SHJ</option>
-            <option value="analysis">Explainable AI &amp; Kebijakan Silika</option>
+            <option value="model">Model Rekayasa SHJ (3D)</option>
+            <option value="energy">Proyeksi Energi Terbarukan</option>
+            <option value="xai">Explainable AI &amp; Kebijakan</option>
           </select>
         </label>
         <p className="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
@@ -586,7 +653,7 @@ export default function HomePage() {
                 </span>
               </div>
               <h1 className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-base">
-                AI Decision Support System: SHJ Solar Cells &amp; Silica Downstreaming
+                Site-Adaptive Tropical Resilient Intelligent Architecture for Photovoltaics
               </h1>
             </div>
           </div>
@@ -596,13 +663,12 @@ export default function HomePage() {
             {/* Status Server */}
             <div className="hidden md:flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
               <span
-                className={`h-2 w-2 rounded-full ${
-                  backendConnected
+                className={`h-2 w-2 rounded-full ${backendConnected
                     ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]"
                     : backendConnected === false
-                    ? "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.7)]"
-                    : "bg-slate-400"
-                }`}
+                      ? "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.7)]"
+                      : "bg-slate-400"
+                  }`}
               />
               <span>
                 Backend {backendConnected ? "Online" : backendConnected === false ? "Offline" : "Menghubungkan"}
@@ -628,8 +694,11 @@ export default function HomePage() {
         )}
 
         <section className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-5">
-          {/* Kolom Kiri: Sidebar Workflow 5 Tahap */}
-          <div className={isSidebarOpen ? "lg:col-span-3" : "lg:col-span-1"}>
+          {/* Kolom Kiri: Sidebar Workflow 5 Tahap (Sticky saat halaman di-scroll) */}
+          <div
+            className={`${isSidebarOpen ? "lg:col-span-3" : "lg:col-span-1"
+              } lg:sticky lg:top-20 lg:self-start lg:z-30 transition-all duration-200`}
+          >
             <AnalysisSidebar
               activeMenu={activeMenu}
               onMenuChange={setActiveMenu}
@@ -730,19 +799,30 @@ export default function HomePage() {
             )}
 
             {activeMenu === "training" &&
-              (result ? (
+              (result || training ? (
                 <div className="flex flex-col gap-4">
                   <LiveTraining
-                    metrics={result.training_metrics}
+                    metrics={
+                      result?.training_metrics ?? {
+                        model_name: "Two-Stage Calibrated Ensemble (XGBoost + LightGBM)",
+                        model_architecture: "Two-Stage Calibrated Ensemble (XGBoost + LightGBM)",
+                        r2_score: null,
+                        mae: 0,
+                        rmse: 0,
+                        loss_history: [],
+                      }
+                    }
                     isTraining={training}
                     onRetrain={runTraining}
                   />
-                  <WeatherCharts
-                    data={result.chart_data}
-                    summary={result.spatial_temporal_summary}
-                    locationName={result.location_info.region_name}
-                    isLoading={analysisLoading}
-                  />
+                  {result && (
+                    <WeatherCharts
+                      data={result.chart_data}
+                      summary={result.spatial_temporal_summary}
+                      locationName={result.location_info.region_name}
+                      isLoading={analysisLoading}
+                    />
+                  )}
                 </div>
               ) : !nasaData && !openMeteoData ? (
                 <EmptyState
@@ -751,11 +831,69 @@ export default function HomePage() {
                   text="Kembali ke Step 2 (Dataset Spasial) dan ambil data dari NASA POWER atau Open-Meteo terlebih dahulu. Data tersebut akan langsung digunakan untuk melatih model di sini."
                 />
               ) : (
-                <EmptyState
-                  icon={<Activity className="mb-3 h-6 w-6 text-amber-500" />}
-                  title="Model Machine Learning Belum Dijalankan"
-                  text={`Data ${trainingSource === "nasa-power" ? "NASA POWER" : "Open-Meteo"} sudah tersedia. Atur jumlah trial Optuna pada panel kiri, lalu klik tombol 'Latih Model' untuk memulai optimasi Bayesian.`}
-                />
+                <div className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900 dark:shadow-xl">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
+                    <div className="flex items-center gap-3">
+                      <div className="grid h-10 w-10 place-items-center rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-500 dark:text-amber-400">
+                        <Activity className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                          Arsitektur Two-Stage Calibrated Ensemble Siap Dilatih
+                        </h3>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          Sistem akan melatih kombinasi model XGBoost dan LightGBM dengan kalibrasi in-situ BMKG
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={runTraining}
+                      disabled={training}
+                      type="button"
+                      className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 shadow-sm transition-all hover:bg-amber-400 active:scale-95"
+                    >
+                      <Play className="h-4 w-4 fill-current" />
+                      <span>Latih Model Ensemble Sekarang</span>
+                    </button>
+                  </div>
+
+                  {/* 2 Kolom Tahapan Ensemble */}
+                  <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/50">
+                      <div className="flex items-center gap-2 text-xs font-bold text-amber-600 dark:text-amber-400 mb-2">
+                        <span className="grid h-5 w-5 place-items-center rounded-full bg-amber-500/20 text-[11px] font-bold">1</span>
+                        <span>Tahap 1: Multi-Model Stacking</span>
+                      </div>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Data historis dipelajari melalui dua sub-model komplementer:
+                      </p>
+                      <ul className="mt-2 space-y-1.5 text-xs text-slate-500 dark:text-slate-400">
+                        <li className="flex items-start gap-2">
+                          <span className="h-1.5 w-1.5 mt-1.5 rounded-full bg-amber-500 shrink-0" />
+                          <span><strong className="text-slate-800 dark:text-slate-200">Sub-Model A (XGBoost)</strong>: Menangkap pola radiasi UV-B, SZA, dan temperatur modul.</span>
+                        </li>
+                        <li className="flex items-start gap-2">
+                          <span className="h-1.5 w-1.5 mt-1.5 rounded-full bg-sky-500 shrink-0" />
+                          <span><strong className="text-slate-800 dark:text-slate-200">Sub-Model B (LightGBM)</strong>: Menangkap dinamika cepat kelembapan relatif dan kecepatan angin.</span>
+                        </li>
+                      </ul>
+                    </div>
+
+                    <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/50">
+                      <div className="flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400 mb-2">
+                        <span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-500/20 text-[11px] font-bold">2</span>
+                        <span>Tahap 2: Site-Adaptation &amp; Kalibrasi BMKG</span>
+                      </div>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Prediksi stacking dinormalisasi terhadap data in-situ ground-truth stasiun BMKG tingkat desa/kecamatan (Narvaez et al., 2021) guna mengeliminasi bias lokal atmosfer kepulauan.
+                      </p>
+                      <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 border-t border-slate-200 pt-2 dark:border-slate-800">
+                        <span>Optimasi Bayesian (TPE):</span>
+                        <span className="font-mono font-bold text-amber-600 dark:text-amber-400">{nTrials} iterasi parameter</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               ))}
 
             {activeMenu === "visualize" && (
@@ -769,6 +907,8 @@ export default function HomePage() {
                 visualType={visualType}
                 onVisualTypeChange={setVisualType}
                 onNavigateToData={() => setActiveMenu("data")}
+                activeSourceTab={chartSourceTab}
+                onSourceTabChange={setChartSourceTab}
               />
             )}
 
@@ -776,8 +916,32 @@ export default function HomePage() {
               (result ? (
                 prescriptiveView === "model" ? (
                   <Solar3DView recipe={result.prescriptive_material_recipe} />
+                ) : prescriptiveView === "energy" ? (
+                  result.energy_yield_prediction ? (
+                    <EnergyYieldCard
+                      data={result.energy_yield_prediction}
+                      startDate={
+                        trainingArchitecture === "nasa-power"
+                          ? nasaStartDate
+                          : openMeteoStartDate
+                      }
+                      endDate={
+                        trainingArchitecture === "nasa-power"
+                          ? nasaEndDate
+                          : openMeteoEndDate
+                      }
+                      locationName={result.location_info.region_name}
+                    />
+                  ) : (
+                    <EmptyState
+                      icon={<ShieldAlert className="mb-3 h-6 w-6 text-amber-500" />}
+                      title="Proyeksi Energi Belum Tersedia"
+                      text="Jalankan training model terlebih dahulu untuk mengkalkulasi proyeksi Energy Yield kWh/m²."
+                    />
+                  )
                 ) : (
-                  <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                  // "xai" — single-column: SHAP/LIME dashboard stacked above policy panel
+                  <div className="flex flex-col gap-4">
                     <XaiDashboard xai={result.xai_explanation} />
                     <PolicyPanel
                       policy={result.dynamic_policy_recommendation}
