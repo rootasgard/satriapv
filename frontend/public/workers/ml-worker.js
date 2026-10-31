@@ -7,6 +7,11 @@
 self.onmessage = async function (e) {
   const { type, payload } = e.data;
 
+  if (type === "PING") {
+    self.postMessage({ type: "PONG", status: "ready" });
+    return;
+  }
+
   if (type === "RUN_ANALYSIS") {
     try {
       const result = computeLocalPrescription(payload);

@@ -80,18 +80,26 @@ export default function HomePage() {
   const [training, setTraining] = useState(false);
   const [analysisLoading, setAnalysisLoading] = useState(false);
   const [backendConnected, setBackendConnected] = useState<boolean | null>(null);
+  const [engineMode, setEngineMode] = useState<"fastapi" | "worker" | "checking">("checking");
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [result, setResult] = useState<AnalysisResponse | null>(null);
 
-  // Health check backend
+  // Health check backend & inisialisasi status engine
   useEffect(() => {
     let active = true;
     const checkBackend = async () => {
       const connected = await api.health();
-      if (active) setBackendConnected(connected);
+      if (active) {
+        setBackendConnected(connected);
+        if (connected) {
+          setEngineMode("fastapi");
+        } else if (typeof window !== "undefined" && window.Worker) {
+          setEngineMode("worker");
+        }
+      }
     };
     void checkBackend();
-    const intervalId = window.setInterval(checkBackend, 15000);
+    const intervalId = window.setInterval(checkBackend, 20000);
     return () => {
       active = false;
       window.clearInterval(intervalId);
@@ -163,9 +171,14 @@ export default function HomePage() {
         parameters: selectedParams,
       });
       setNasaData(response);
-      setBackendConnected(true);
+      if (response.source.includes("Direct Browser") || response.source.includes("Client Mode")) {
+        setEngineMode("worker");
+      } else {
+        setBackendConnected(true);
+        setEngineMode("fastapi");
+      }
     } catch (error) {
-      setBackendConnected(false);
+      if (typeof window !== "undefined" && window.Worker) setEngineMode("worker");
       setNasaError(error instanceof Error ? error.message : "Pengambilan data NASA POWER gagal.");
     } finally {
       setNasaLoading(false);
@@ -187,9 +200,14 @@ export default function HomePage() {
         parameters: selectedParams,
       });
       setOpenMeteoData(response);
-      setBackendConnected(true);
+      if (response.source.includes("Direct Browser") || response.source.includes("Client Mode")) {
+        setEngineMode("worker");
+      } else {
+        setBackendConnected(true);
+        setEngineMode("fastapi");
+      }
     } catch (error) {
-      setBackendConnected(false);
+      if (typeof window !== "undefined" && window.Worker) setEngineMode("worker");
       setOpenMeteoError(error instanceof Error ? error.message : "Pengambilan data Open-Meteo gagal.");
     } finally {
       setOpenMeteoLoading(false);
@@ -216,9 +234,14 @@ export default function HomePage() {
         bmkg_adm4: bmkgAdm4,
       });
       setBmkgData(response);
-      setBackendConnected(true);
+      if (response.source.includes("Client Mode")) {
+        setEngineMode("worker");
+      } else {
+        setBackendConnected(true);
+        setEngineMode("fastapi");
+      }
     } catch (error) {
-      setBackendConnected(false);
+      if (typeof window !== "undefined" && window.Worker) setEngineMode("worker");
       setBmkgError(error instanceof Error ? error.message : "Pengambilan data BMKG gagal.");
     } finally {
       setBmkgLoading(false);
@@ -270,6 +293,7 @@ export default function HomePage() {
       });
       setResult(response);
       setBackendConnected(true);
+      setEngineMode("fastapi");
     } catch (error) {
       // Fallback ke serverless Web Worker jika backend Python tidak terhubung
       try {
@@ -301,14 +325,14 @@ export default function HomePage() {
 
           const fallbackResult = await workerPromise;
           setResult(fallbackResult);
-          setBackendConnected(false);
+          setEngineMode("worker");
           setAnalysisError(null);
           return;
         }
       } catch {
         // Fallback worker gagal, teruskan pesan kesalahan asli
       }
-      setBackendConnected(false);
+      setEngineMode("worker");
       setAnalysisError(error instanceof Error ? error.message : "Training gagal dijalankan.");
     } finally {
       setTraining(false);
@@ -660,18 +684,36 @@ export default function HomePage() {
 
           {/* Area Tengah & Kanan: Utility, Theme Toggle, Status Server */}
           <div className="flex items-center gap-2.5 text-xs">
-            {/* Status Server */}
-            <div className="hidden md:flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+            {/* Status Mesin Komputasi (FastAPI vs Pyodide/Web Worker Client Mode) */}
+            <div
+              title={
+                engineMode === "fastapi"
+                  ? "Terhubung ke server Python FastAPI (Port 8000)"
+                  : "Berjalan di browser via Pyodide WebAssembly / Web Worker tanpa ketergantungan server lokal (Mode Serverless GitHub Pages)."
+              }
+              className="hidden md:flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+            >
               <span
-                className={`h-2 w-2 rounded-full ${backendConnected
+                className={`h-2 w-2 rounded-full ${
+                  engineMode === "fastapi"
                     ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]"
-                    : backendConnected === false
-                      ? "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.7)]"
+                    : engineMode === "worker"
+                      ? "bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.7)]"
                       : "bg-slate-400"
-                  }`}
+                }`}
               />
               <span>
-                Backend {backendConnected ? "Online" : backendConnected === false ? "Offline" : "Menghubungkan"}
+                {engineMode === "fastapi" ? (
+                  <>
+                    Backend: <strong className="text-emerald-600 dark:text-emerald-400">FastAPI Online</strong>
+                  </>
+                ) : engineMode === "worker" ? (
+                  <>
+                    Engine: <strong className="text-sky-600 dark:text-sky-400">Wasm Worker (Client Mode)</strong>
+                  </>
+                ) : (
+                  "Memeriksa Engine..."
+                )}
               </span>
             </div>
 
