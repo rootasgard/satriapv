@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import { Activity, AlertTriangle, RefreshCw, Sun, Play, MapPin, ShieldAlert } from "lucide-react";
 import { api, type BmkgDistrictOption, type LocationDataResponse } from "@/services/api";
 import type { AnalysisResponse } from "@/types";
@@ -664,8 +665,15 @@ export default function HomePage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Branding Kiri */}
           <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 place-items-center rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-500 shadow-sm transition-transform hover:scale-105 dark:border-amber-500/30 dark:text-amber-400">
-              <Sun className="h-5 w-5" />
+            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-amber-500/40 bg-white/90 p-1 shadow-sm transition-transform hover:scale-105 dark:border-amber-500/30 dark:bg-slate-900/90">
+              <Image
+                src="/logo.png"
+                alt="Logo Institusi SATRIA-PV"
+                width={36}
+                height={36}
+                className="h-full w-full object-contain"
+                priority
+              />
             </div>
             <div>
               <div className="flex items-center gap-2">

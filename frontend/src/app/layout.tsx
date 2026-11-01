@@ -17,6 +17,10 @@ export const metadata: Metadata = {
     "Machine Learning",
     "Indonesia",
   ],
+  icons: {
+    icon: "/logo.png",
+    apple: "/logo.png",
+  },
 };
 
 export default function RootLayout({
