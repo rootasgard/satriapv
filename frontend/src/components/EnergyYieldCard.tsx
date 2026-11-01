@@ -167,22 +167,20 @@ export function EnergyYieldCard({ data, startDate, endDate, locationName }: Ener
             <button
               type="button"
               onClick={() => setUnitMode("m2")}
-              className={`rounded-md px-2 py-0.5 transition-all ${
-                unitMode === "m2"
+              className={`rounded-md px-2 py-0.5 transition-all ${unitMode === "m2"
                   ? "bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-slate-100 font-bold"
                   : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
-              }`}
+                }`}
             >
               kWh/m²
             </button>
             <button
               type="button"
               onClick={() => setUnitMode("kwp")}
-              className={`rounded-md px-2 py-0.5 transition-all ${
-                unitMode === "kwp"
+              className={`rounded-md px-2 py-0.5 transition-all ${unitMode === "kwp"
                   ? "bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-slate-100 font-bold"
                   : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
-              }`}
+                }`}
             >
               kWh/kWp
             </button>
