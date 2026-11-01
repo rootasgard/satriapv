@@ -678,13 +678,13 @@ export default function HomePage() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-mono text-[11px] font-extrabold tracking-wider text-amber-600 dark:text-amber-400">
-                  SATRIA-PV · Magister Fisika
+                  SATRIA-PV
                 </span>
                 <span className="hidden sm:inline rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
                   Universitas Padjadjaran
                 </span>
               </div>
-              <h1 className="text-[9px] font-italic tracking-tight text-slate-900 dark:text-slate-100 sm:text-base line-clamp-1 sm:line-clamp-none">
+              <h1 className="text-[11px] font-light tracking-tight text-slate-900 dark:text-slate-100 sm:text-base line-clamp-1 sm:line-clamp-none">
                 Site-Adaptive Tropical Resilient Intelligent Architecture for Photovoltaics
               </h1>
             </div>
