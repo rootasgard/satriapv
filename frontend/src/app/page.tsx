@@ -437,8 +437,8 @@ export default function HomePage() {
                 <label
                   key={item.id}
                   className={`flex min-h-7 cursor-pointer items-center justify-between rounded-md px-2 py-1 text-xs transition-colors ${isChecked
-                      ? "bg-amber-500/10 text-slate-900 font-semibold dark:text-slate-100"
-                      : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                    ? "bg-amber-500/10 text-slate-900 font-semibold dark:text-slate-100"
+                    : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
                     }`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
@@ -458,8 +458,8 @@ export default function HomePage() {
                   </div>
                   <span
                     className={`font-mono text-[9px] px-1 py-0.2 rounded font-bold shrink-0 ${isSupportedByBmkg
-                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                        : "bg-sky-500/10 text-sky-600 dark:text-sky-400"
+                      ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                      : "bg-sky-500/10 text-sky-600 dark:text-sky-400"
                       }`}
                   >
                     {isSupportedByBmkg ? "Semua" : "NASA / Meteo"}
@@ -502,8 +502,8 @@ export default function HomePage() {
         <div className="flex flex-col gap-1.5 rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-slate-950/70">
           {/* NASA POWER badge */}
           <div className={`flex items-start gap-2 rounded-md px-2 py-1.5 text-[10px] transition-colors ${nasaData
-              ? "bg-sky-500/10 text-sky-800 dark:text-sky-300"
-              : "text-slate-400 dark:text-slate-600"
+            ? "bg-sky-500/10 text-sky-800 dark:text-sky-300"
+            : "text-slate-400 dark:text-slate-600"
             }`}>
             <span className={`mt-0.5 h-2 w-2 shrink-0 rounded-full ${nasaData ? "bg-sky-500" : "bg-slate-300 dark:bg-slate-700"}`} />
             <div className="min-w-0">
@@ -520,8 +520,8 @@ export default function HomePage() {
 
           {/* Open-Meteo badge */}
           <div className={`flex items-start gap-2 rounded-md px-2 py-1.5 text-[10px] transition-colors ${openMeteoData
-              ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
-              : "text-slate-400 dark:text-slate-600"
+            ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+            : "text-slate-400 dark:text-slate-600"
             }`}>
             <span className={`mt-0.5 h-2 w-2 shrink-0 rounded-full ${openMeteoData ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"}`} />
             <div className="min-w-0">
@@ -678,13 +678,13 @@ export default function HomePage() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-mono text-[11px] font-extrabold tracking-wider text-amber-600 dark:text-amber-400">
-                  SATRIA-PV · MISSION CONTROL
+                  SATRIA-PV · Magister Fisika
                 </span>
                 <span className="hidden sm:inline rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
-                  Kepmen ESDM 296K/2023
+                  Universitas Padjadjaran
                 </span>
               </div>
-              <h1 className="text-xs font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-base line-clamp-1 sm:line-clamp-none">
+              <h1 className="text-[9px] font-italic tracking-tight text-slate-900 dark:text-slate-100 sm:text-base line-clamp-1 sm:line-clamp-none">
                 Site-Adaptive Tropical Resilient Intelligent Architecture for Photovoltaics
               </h1>
             </div>
@@ -702,13 +702,12 @@ export default function HomePage() {
               className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] sm:text-[11px] font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
             >
               <span
-                className={`h-2 w-2 rounded-full shrink-0 ${
-                  engineMode === "fastapi"
-                    ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]"
-                    : engineMode === "worker"
-                      ? "bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.7)]"
-                      : "bg-slate-400"
-                }`}
+                className={`h-2 w-2 rounded-full shrink-0 ${engineMode === "fastapi"
+                  ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]"
+                  : engineMode === "worker"
+                    ? "bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.7)]"
+                    : "bg-slate-400"
+                  }`}
               />
               <span className="hidden sm:inline">
                 {engineMode === "fastapi" ? (
@@ -749,9 +748,8 @@ export default function HomePage() {
         <section className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-5">
           {/* Kolom Kiri: Sidebar Workflow 5 Tahap (Sticky saat halaman di-scroll) */}
           <div
-            className={`${
-              isSidebarOpen ? "lg:col-span-3 xl:col-span-3" : "lg:col-span-1"
-            } lg:sticky lg:top-20 lg:self-start lg:z-30 transition-all duration-200 w-full`}
+            className={`${isSidebarOpen ? "lg:col-span-3 xl:col-span-3" : "lg:col-span-1"
+              } lg:sticky lg:top-20 lg:self-start lg:z-30 transition-all duration-200 w-full`}
           >
             <AnalysisSidebar
               activeMenu={activeMenu}
