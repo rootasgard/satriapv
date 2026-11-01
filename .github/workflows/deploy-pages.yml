@@ -32,16 +32,17 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
       - name: Build static site
         working-directory: frontend
         run: npm run build
         env:
           NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
-
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
+          GITHUB_ACTIONS: "true"
 
       - name: Disable Jekyll processing
         run: touch frontend/out/.nojekyll

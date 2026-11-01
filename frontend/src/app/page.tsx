@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
-import { Activity, AlertTriangle, RefreshCw, Sun, Play, MapPin, ShieldAlert } from "lucide-react";
+import { Activity, AlertTriangle, RefreshCw, Sun, Play, MapPin, ShieldAlert, ShieldCheck, Compass, Database, Cpu, TrendingUp, Layers, Globe, Radio, Sparkles, Zap, ArrowRight } from "lucide-react";
 import { api, type BmkgDistrictOption, type LocationDataResponse } from "@/services/api";
 import type { AnalysisResponse } from "@/types";
 import { AnalysisSidebar, type WorkspaceMenu } from "@/components/AnalysisSidebar";
@@ -32,6 +32,8 @@ const parameters = [
   { id: "RH", label: "Kelembapan relatif" },
   { id: "wind_speed", label: "Kecepatan angin" },
 ];
+
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || (process.env.GITHUB_ACTIONS === "true" ? "/satriapv" : "");
 
 export default function HomePage() {
   const [selectedLat, setSelectedLat] = useState(-2.5);
@@ -661,95 +663,85 @@ export default function HomePage() {
   return (
     <div className="min-h-[100dvh] flex flex-col font-sans transition-colors duration-200">
       {/* Aeronautical Header & Utility Bar */}
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur-md px-4 py-2.5 transition-colors duration-200 dark:border-slate-800 dark:bg-[#070c18]/90 lg:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md px-3 py-2 transition-colors duration-200 dark:border-slate-800 dark:bg-[#070c18]/95 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between gap-2 max-w-[1600px] mx-auto">
           {/* Branding Kiri */}
-          <div className="flex items-center gap-3">
-            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-amber-500/40 bg-white/90 p-1 shadow-sm transition-transform hover:scale-105 dark:border-amber-500/30 dark:bg-slate-900/90">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+            <div className="relative flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-amber-500/40 bg-white p-0.5 shadow-sm transition-transform hover:scale-105 dark:border-amber-500/30 dark:bg-slate-900">
               <Image
-                src="/logo.png"
-                alt="Logo Institusi SATRIA-PV"
+                src={`${basePath}/logo.png`}
+                alt="Logo SATRIA-PV"
                 width={36}
                 height={36}
                 className="h-full w-full object-contain"
                 priority
+                unoptimized
               />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-[11px] font-extrabold tracking-wider text-amber-600 dark:text-amber-400">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono text-xs sm:text-sm font-black tracking-wider text-amber-600 dark:text-amber-400">
                   SATRIA-PV
                 </span>
-                <span className="hidden sm:inline rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
-                  Universitas Padjadjaran
+                <span className="rounded bg-amber-500/10 px-1.5 py-0.2 font-mono text-[9px] font-bold text-amber-700 dark:text-amber-300 border border-amber-500/20">
+                  ESDM 296K
                 </span>
               </div>
-              <h1 className="text-[11px] font-light tracking-tight text-slate-900 dark:text-slate-100 sm:text-base line-clamp-1 sm:line-clamp-none">
-                Site-Adaptive Tropical Resilient Intelligent Architecture for Photovoltaics
+              <h1 className="text-[10px] sm:text-xs font-medium text-slate-600 dark:text-slate-400 truncate">
+                Preskripsi Sel Surya SHJ &amp; Hilirisasi Silika
               </h1>
             </div>
           </div>
 
-          {/* Area Tengah & Kanan: Utility, Theme Toggle, Status Server */}
-          <div className="flex items-center gap-2 sm:gap-2.5 text-xs">
-            {/* Status Mesin Komputasi (FastAPI vs Pyodide/Web Worker Client Mode) */}
+          {/* Area Kanan: Engine Status & Theme Toggle */}
+          <div className="flex items-center gap-1.5 sm:gap-2 text-xs shrink-0">
             <div
               title={
                 engineMode === "fastapi"
                   ? "Terhubung ke server Python FastAPI (Port 8000)"
-                  : "Berjalan di browser via Pyodide WebAssembly / Web Worker tanpa ketergantungan server lokal (Mode Serverless GitHub Pages)."
+                  : "Berjalan di browser via Pyodide WebAssembly / Web Worker (Mode Serverless GitHub Pages)."
               }
               className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] sm:text-[11px] font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
             >
               <span
-                className={`h-2 w-2 rounded-full shrink-0 ${engineMode === "fastapi"
-                  ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]"
-                  : engineMode === "worker"
-                    ? "bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.7)]"
-                    : "bg-slate-400"
-                  }`}
+                className={`h-2 w-2 rounded-full shrink-0 ${
+                  engineMode === "fastapi"
+                    ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]"
+                    : engineMode === "worker"
+                      ? "bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.7)]"
+                      : "bg-slate-400"
+                }`}
               />
               <span className="hidden sm:inline">
-                {engineMode === "fastapi" ? (
-                  <>
-                    Backend: <strong className="text-emerald-600 dark:text-emerald-400">FastAPI Online</strong>
-                  </>
-                ) : engineMode === "worker" ? (
-                  <>
-                    Engine: <strong className="text-sky-600 dark:text-sky-400">Wasm Worker</strong>
-                  </>
-                ) : (
-                  "Memeriksa Engine..."
-                )}
+                {engineMode === "fastapi" ? "FastAPI Online" : "Wasm Worker"}
               </span>
               <span className="sm:hidden font-mono font-bold text-[9px]">
                 {engineMode === "fastapi" ? "FastAPI" : "WASM"}
               </span>
             </div>
 
-            {/* Komponen Pengubah Mode Tampilan Terang/Gelap */}
             <ThemeToggle />
           </div>
         </div>
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full p-3 sm:p-4 lg:p-6 max-w-[1600px] mx-auto">
+      <main className="flex-1 w-full p-2.5 sm:p-4 lg:p-6 max-w-[1600px] mx-auto">
         {analysisError && (
           <div
             role="alert"
-            className="mb-4 flex items-start gap-2.5 rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-xs text-red-800 dark:text-red-200 shadow-sm"
+            className="mb-3 flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-2.5 sm:p-3 text-xs text-red-800 dark:text-red-200 shadow-sm"
           >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-500 dark:text-red-400" />
-            <span className="font-medium">{analysisError}</span>
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-500 dark:text-red-400" />
+            <span className="font-medium text-[11px] sm:text-xs">{analysisError}</span>
           </div>
         )}
 
-        <section className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-5">
+        <section className="grid grid-cols-1 items-start gap-2.5 sm:gap-4 lg:grid-cols-12 lg:gap-5">
           {/* Kolom Kiri: Sidebar Workflow 5 Tahap (Sticky saat halaman di-scroll) */}
           <div
             className={`${isSidebarOpen ? "lg:col-span-3 xl:col-span-3" : "lg:col-span-1"
-              } lg:sticky lg:top-20 lg:self-start lg:z-30 transition-all duration-200 w-full`}
+              } lg:sticky lg:top-16 lg:self-start lg:z-30 transition-all duration-200 w-full`}
           >
             <AnalysisSidebar
               activeMenu={activeMenu}
@@ -768,20 +760,21 @@ export default function HomePage() {
           </div>
 
           {/* Kolom Kanan: Kanvas Geospasial & Panel Keputusan */}
-          <div className={`${isSidebarOpen ? "lg:col-span-9 xl:col-span-9" : "lg:col-span-11"} min-w-0 flex flex-col gap-4 w-full`}>
+          <div className={`${isSidebarOpen ? "lg:col-span-9 xl:col-span-9" : "lg:col-span-11"} min-w-0 flex flex-col gap-2.5 sm:gap-4 w-full`}>
             {activeMenu === "location" && (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/90 bg-white p-4 shadow-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900 dark:shadow-xl">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white p-3 sm:p-4 shadow-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900 dark:shadow-xl">
                   <div>
-                    <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 sm:text-base">
-                      Pilih Titik Lokasi Analisis Geospasial
+                    <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                      <Compass className="h-4 w-4 text-amber-500 shrink-0" />
+                      <span>Pilih Titik Lokasi Geospasial</span>
                     </h2>
-                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                      Tentukan koordinat melalui klik langsung pada peta kepulauan Indonesia, pencarian alamat, atau preset lokasi strategis silika.
+                    <p className="mt-0.5 text-[10px] sm:text-xs text-slate-500 dark:text-slate-400">
+                      Klik peta, cari wilayah, atau pilih preset sentra silika.
                     </p>
                   </div>
-                  <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 font-mono text-xs font-bold text-amber-700 dark:text-amber-300">
-                    <MapPin className="h-3.5 w-3.5" />
+                  <div className="flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 font-mono text-[11px] sm:text-xs font-bold text-amber-700 dark:text-amber-300">
+                    <MapPin className="h-3 w-3 shrink-0" />
                     {selectedLat.toFixed(4)}°, {selectedLon.toFixed(4)}°
                   </div>
                 </div>
@@ -1020,18 +1013,32 @@ export default function HomePage() {
       </main>
 
       {/* Aeronautical Footer */}
-      <footer className="mt-auto border-t border-slate-200 bg-white px-4 py-3 text-xs text-slate-500 transition-colors duration-200 dark:border-slate-800 dark:bg-[#070c18] dark:text-slate-400 lg:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 max-w-[1600px] mx-auto">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-slate-800 dark:text-slate-200">SATRIA-PV</span>
-            <span>· Sistem Pendukung Keputusan Berbasis AI Sel Surya SHJ &amp; Pasir Kuarsa</span>
+      <footer className="mt-auto border-t border-slate-200 bg-white/95 px-3 py-2 text-[11px] text-slate-500 transition-colors duration-200 dark:border-slate-800 dark:bg-[#070c18]/95 dark:text-slate-400 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-2 max-w-[1600px] mx-auto">
+          <div className="flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
+            <div className="relative h-4 w-4 shrink-0 overflow-hidden">
+              <Image
+                src={`${basePath}/logo.png`}
+                alt="Logo SATRIA-PV"
+                width={16}
+                height={16}
+                className="h-full w-full object-contain"
+                unoptimized
+              />
+            </div>
+            <span className="font-bold text-slate-900 dark:text-slate-100">SATRIA-PV</span>
+            <span className="text-slate-300 dark:text-slate-700">•</span>
+            <span className="text-[10px] text-slate-500 dark:text-slate-400">
+              SPK AI Sel Surya SHJ Tropis
+            </span>
           </div>
-          <div className="flex items-center gap-3 font-mono text-[11px]">
-            <span>Kepmen ESDM 296K/2023</span>
-            <span>·</span>
-            <span>RPJMN 2025-2029</span>
-            <span>·</span>
-            <span>NASA POWER · Open-Meteo · BMKG</span>
+          <div className="flex items-center gap-1.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+            <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 dark:bg-slate-800/80">
+              <ShieldCheck className="h-2.5 w-2.5 text-emerald-500" /> ESDM 296K
+            </span>
+            <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 dark:bg-slate-800/80">
+              <Globe className="h-2.5 w-2.5 text-sky-500" /> Multi-Source
+            </span>
           </div>
         </div>
       </footer>

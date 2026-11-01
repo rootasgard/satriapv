@@ -361,21 +361,21 @@ export function Solar3DView({
       </div>
 
       {/* Ribbon Spesifikasi Material Preskripsi */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs dark:bg-slate-950/70 dark:border-slate-800/80">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2.5 bg-slate-50 p-2 sm:p-3 rounded-lg border border-slate-200 text-[11px] sm:text-xs dark:bg-slate-950/70 dark:border-slate-800/80">
         <div>
-          <span className="text-slate-500 dark:text-slate-400 block text-[11px] font-medium">Struktur TCO Depan:</span>
-          <span className="font-bold text-slate-900 dark:text-slate-100">{recipe.tco_structure}</span>
+          <span className="text-slate-500 dark:text-slate-400 block text-[10px] sm:text-[11px] font-medium">TCO Depan:</span>
+          <span className="font-bold text-slate-900 dark:text-slate-100 truncate block">{recipe.tco_structure}</span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 block text-[11px] font-medium">Total Tebal TCO:</span>
+          <span className="text-slate-500 dark:text-slate-400 block text-[10px] sm:text-[11px] font-medium">Tebal TCO:</span>
           <span className="font-mono font-bold text-amber-600 dark:text-amber-300">{recipe.total_tco_thickness_nm} nm</span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 block text-[11px] font-medium">Buffer Layer ZnO:</span>
+          <span className="text-slate-500 dark:text-slate-400 block text-[10px] sm:text-[11px] font-medium">Buffer ZnO:</span>
           <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">{recipe.zno_buffer_thickness_nm} nm</span>
         </div>
         <div>
-          <span className="text-slate-500 dark:text-slate-400 block text-[11px] font-medium">Doping Boron p-Emitter:</span>
+          <span className="text-slate-500 dark:text-slate-400 block text-[10px] sm:text-[11px] font-medium">Boron p-Emitter:</span>
           <span className="font-mono font-bold text-indigo-600 dark:text-purple-300">{recipe.p_emitter_boron_doping_percent}%</span>
         </div>
       </div>

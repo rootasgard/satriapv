@@ -142,22 +142,22 @@ export function MultiSourceChartsView({
   return (
     <div className="flex flex-col gap-4">
       {/* Header & Tab Selector Sumber Data */}
-      <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900 dark:shadow-xl">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-xl border border-slate-200/90 bg-white p-3 sm:p-4 shadow-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900 dark:shadow-xl">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                Visualisasi Grafik &amp; Telemetri
+            <div className="flex items-center gap-1.5">
+              <span className="font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                Visualisasi Grafik
               </span>
-              <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                Plot Kompleks Multi-Parameter
+              <span className="rounded bg-slate-100 px-1.5 py-0.2 font-mono text-[9px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                Multi-Parameter
               </span>
             </div>
-            <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              Analisis Visual Runtun Waktu: {locationName}
+            <h2 className="text-xs sm:text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
+              Grafik: {locationName}
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Menampilkan kurva interaktif dengan sumbu ganda (dual Y-axis) untuk korelasi radiasi surya, suhu, dan kelembapan.
+            <p className="mt-0.5 text-[10px] sm:text-xs text-slate-500 dark:text-slate-400">
+              Kurva interaktif sumbu ganda radiasi surya, suhu &amp; kelembapan.
             </p>
           </div>
 

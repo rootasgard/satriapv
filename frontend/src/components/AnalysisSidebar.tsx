@@ -113,29 +113,29 @@ export function AnalysisSidebar({
       {/* =========================================================================
           1. TAMPILAN MOBILE (< lg): HORIZONTAL STEPPER & EXPANDABLE DRAWER
           ========================================================================= */}
-      <div className="flex flex-col gap-2.5 lg:hidden w-full">
+      <div className="flex flex-col gap-2 lg:hidden w-full">
         {/* Horizontal Scrollable Step Bar */}
-        <div className="rounded-xl border border-slate-200/90 bg-white/95 p-2 shadow-sm backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/90">
-          <div className="flex items-center justify-between px-1.5 pb-2 border-b border-slate-100 dark:border-slate-800/80 text-[11px]">
+        <div className="rounded-xl border border-slate-200/90 bg-white/95 p-1.5 sm:p-2 shadow-sm backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/90">
+          <div className="flex items-center justify-between px-1 pb-1.5 border-b border-slate-100 dark:border-slate-800/80 text-[10px] sm:text-[11px]">
             <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
-              <Sparkles className="h-3.5 w-3.5 text-amber-500 animate-pulse" />
-              <span>Alur Analisis: {activeItem.badge}</span>
+              <Sparkles className="h-3 w-3 text-amber-500 animate-pulse shrink-0" />
+              <span>Alur: {activeItem.badge}</span>
             </div>
-            <span className="font-mono text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-              {currentIndex + 1} / {menuItems.length} ({progressPercent}%)
+            <span className="font-mono text-[9px] sm:text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+              {currentIndex + 1}/5 ({progressPercent}%)
             </span>
           </div>
 
           {/* Micro Progress Bar */}
-          <div className="h-1 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 mt-1.5 mb-2">
+          <div className="h-0.5 sm:h-1 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 mt-1 mb-1.5">
             <div
               className="h-full bg-gradient-to-r from-amber-500 to-amber-400 transition-all duration-300 rounded-full"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
 
-          {/* Step Pills Slider (Touch target min 44px) */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none" role="tablist">
+          {/* Step Pills Slider */}
+          <div className="flex items-center gap-1 overflow-x-auto pb-0.5 scrollbar-none" role="tablist">
             {menuItems.map(({ id, label, shortLabel, icon: Icon, step }) => {
               const isActive = activeMenu === id;
               const isDone = Boolean(stepStatus[id]);
@@ -150,7 +150,7 @@ export function AnalysisSidebar({
                     onMenuChange(id);
                     setIsMobileConfigOpen(true);
                   }}
-                  className={`flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-150 active:scale-95 ${
+                  className={`flex min-h-[38px] sm:min-h-[42px] shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] sm:text-xs font-semibold transition-all duration-150 active:scale-95 ${
                     isActive
                       ? "bg-amber-500/15 text-amber-800 border border-amber-500/40 shadow-sm dark:bg-amber-500/25 dark:text-amber-300 dark:border-amber-500/50"
                       : isDone
@@ -160,7 +160,7 @@ export function AnalysisSidebar({
                 >
                   <div className="relative">
                     <Icon
-                      className={`h-4 w-4 ${
+                      className={`h-3.5 w-3.5 ${
                         isActive
                           ? "text-amber-600 dark:text-amber-400"
                           : isDone
@@ -169,14 +169,14 @@ export function AnalysisSidebar({
                       }`}
                     />
                     {isDone && !isActive && (
-                      <span className="absolute -top-1 -right-1.5 flex h-2 w-2 rounded-full bg-emerald-500" />
+                      <span className="absolute -top-1 -right-1 flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
                     )}
                   </div>
-                  <span className="whitespace-nowrap font-medium text-[11px] sm:text-xs">
+                  <span className="whitespace-nowrap font-medium text-[11px]">
                     {shortLabel}
                   </span>
                   {isActive && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-ping" />
+                    <span className="h-1 w-1 rounded-full bg-amber-500 animate-ping" />
                   )}
                 </button>
               );
@@ -190,37 +190,37 @@ export function AnalysisSidebar({
             <button
               type="button"
               onClick={() => setIsMobileConfigOpen((prev) => !prev)}
-              className="flex min-h-[44px] w-full items-center justify-between px-3.5 py-2 text-left bg-slate-50/80 hover:bg-slate-100/80 dark:bg-slate-950/60 dark:hover:bg-slate-950/90 transition-colors"
+              className="flex min-h-[38px] w-full items-center justify-between px-3 py-1.5 text-left bg-slate-50/80 hover:bg-slate-100/80 dark:bg-slate-950/60 dark:hover:bg-slate-950/90 transition-colors"
             >
-              <div className="flex items-center gap-2">
-                <SlidersHorizontal className="h-3.5 w-3.5 text-amber-500" />
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                  Panel Parameter: {activeItem.label}
+              <div className="flex items-center gap-1.5">
+                <SlidersHorizontal className="h-3 w-3 text-amber-500 shrink-0" />
+                <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200">
+                  Panel: {activeItem.label}
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 text-slate-500 text-[11px]">
-                <span className="text-[10px]">{isMobileConfigOpen ? "Sembunyikan" : "Buka Form"}</span>
+              <div className="flex items-center gap-1 text-slate-500 text-[10px]">
+                <span>{isMobileConfigOpen ? "Tutup" : "Buka"}</span>
                 {isMobileConfigOpen ? (
-                  <ChevronUp className="h-4 w-4" />
+                  <ChevronUp className="h-3.5 w-3.5" />
                 ) : (
-                  <ChevronDown className="h-4 w-4" />
+                  <ChevronDown className="h-3.5 w-3.5" />
                 )}
               </div>
             </button>
 
             {isMobileConfigOpen && (
-              <div className="p-3.5 border-t border-slate-200 dark:border-slate-800">
+              <div className="p-2.5 sm:p-3.5 border-t border-slate-200 dark:border-slate-800">
                 {configuration}
 
                 {/* Mobile Workflow Flow Navigation */}
-                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
+                <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
                   {prevStep ? (
                     <button
                       type="button"
                       onClick={() => onMenuChange(prevStep.id)}
-                      className="flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 active:scale-95 transition-all"
+                      className="flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 active:scale-95 transition-all"
                     >
-                      <ArrowLeft className="h-3.5 w-3.5" />
+                      <ArrowLeft className="h-3 w-3" />
                       <span>{prevStep.shortLabel}</span>
                     </button>
                   ) : <div />}
@@ -229,10 +229,10 @@ export function AnalysisSidebar({
                     <button
                       type="button"
                       onClick={() => onMenuChange(nextStep.id)}
-                      className="flex min-h-[38px] items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 shadow-sm hover:bg-amber-400 active:scale-95 transition-all"
+                      className="flex min-h-[34px] items-center gap-1 rounded-lg bg-amber-500 px-3 py-1 text-[11px] font-bold text-slate-950 shadow-sm hover:bg-amber-400 active:scale-95 transition-all"
                     >
                       <span>Lanjut: {nextStep.shortLabel}</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      <ArrowRight className="h-3 w-3" />
                     </button>
                   )}
                 </div>

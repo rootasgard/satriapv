@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/context/ThemeContext";
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || (process.env.GITHUB_ACTIONS === "true" ? "/satriapv" : "");
+
 export const metadata: Metadata = {
   title: "SATRIA-PV | Site-Adaptive Tropical Resilient Intelligent Architecture for Photovoltaics",
   description:
@@ -18,8 +20,11 @@ export const metadata: Metadata = {
     "Indonesia",
   ],
   icons: {
-    icon: "/logo.png",
-    apple: "/logo.png",
+    icon: [
+      { url: `${basePath}/logo.png`, type: "image/png" },
+      { url: `${basePath}/favicon.ico`, sizes: "any" },
+    ],
+    apple: `${basePath}/logo.png`,
   },
 };
 
@@ -32,6 +37,8 @@ export default function RootLayout({
     <html lang="id" suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#070c18" />
+        <link rel="icon" href={`${basePath}/logo.png`} type="image/png" />
+        <link rel="apple-touch-icon" href={`${basePath}/logo.png`} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

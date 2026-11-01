@@ -125,35 +125,35 @@ export function EnergyYieldCard({ data, startDate, endDate, locationName }: Ener
   const unitLabel = unitMode === "kwp" ? "kWh/kWp" : "kWh/m²";
 
   return (
-    <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900 dark:shadow-xl">
+    <div className="rounded-xl border border-slate-200/90 bg-white p-3 sm:p-5 shadow-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900 dark:shadow-xl">
       {/* Header Kartu */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3.5 dark:border-slate-800">
-        <div className="flex items-center gap-2.5">
-          <div className="grid h-9 w-9 place-items-center rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-500 dark:text-amber-400">
-            <Zap className="h-5 w-5" />
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 pb-3 dark:border-slate-800">
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-500 dark:text-amber-400 shrink-0">
+            <Zap className="h-4 w-4 sm:h-5 sm:w-5" />
           </div>
           <div>
-            <h3 className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-base">
-              Proyeksi Output Energi Listrik (Energy Yield)
+            <h3 className="text-xs sm:text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
+              Proyeksi Output Energi (Energy Yield)
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Integrasi Model Faiman, Efisiensi Terkoreksi Suhu SHJ, dan Mitigasi Degradasi UVID
+            <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400">
+              Model Faiman &amp; koreksi fototermal SHJ (Kivambe et al., 2025).
             </p>
 
             {/* Baris Meta: Lokasi & Rentang Periode Pengambilan Data */}
             {(locationName || periodInfo || effectiveDays) && (
-              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
                 {locationName && (
-                  <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                  <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
                     <MapPin className="h-2.5 w-2.5 shrink-0" />
                     {locationName}
                   </span>
                 )}
-                <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-semibold text-amber-700 dark:text-amber-300">
                   <CalendarDays className="h-2.5 w-2.5 shrink-0" />
                   {periodInfo ? `${periodInfo.startLabel} – ${periodInfo.endLabel}` : "Periode Kustom"}
                   <span className="ml-0.5 font-normal opacity-80">
-                    ({effectiveDays ? `${effectiveDays} hari` : ""}{effectiveMonths ? ` · ${effectiveMonths} bulan` : ""})
+                    ({effectiveDays ? `${effectiveDays} hari` : ""}{effectiveMonths ? ` · ${effectiveMonths} bln` : ""})
                   </span>
                 </span>
               </div>
@@ -161,7 +161,7 @@ export function EnergyYieldCard({ data, startDate, endDate, locationName }: Ener
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {/* Unit Switcher */}
           <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-semibold dark:border-slate-800 dark:bg-slate-950">
             <button
@@ -203,51 +203,51 @@ export function EnergyYieldCard({ data, startDate, endDate, locationName }: Ener
       </div>
 
       {/* Grid 3 Kartu Komparasi Energi untuk Periode Terpilih */}
-      <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="mt-3 sm:mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
         {/* Estimasi Total Yield Terpreskripsi */}
-        <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-3.5 transition-colors dark:border-amber-500/30 dark:bg-amber-950/20">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-            Yield Terpreskripsi (SHJ)
+        <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-2.5 sm:p-3.5 transition-colors dark:border-amber-500/30 dark:bg-amber-950/20">
+          <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+            Yield Preskripsi (SHJ)
           </p>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="font-mono text-2xl font-bold text-amber-600 dark:text-amber-400">
+          <div className="mt-0.5 sm:mt-1 flex items-baseline gap-1.5">
+            <span className="font-mono text-xl sm:text-2xl font-bold text-amber-600 dark:text-amber-400">
               {yieldAdapted}
             </span>
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
               {unitLabel}
             </span>
           </div>
-          <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
-            Total produksi periode ({effectiveDays ? `${effectiveDays} hari` : "aktual"})
+          <p className="mt-0.5 text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400">
+            Produksi periode ({effectiveDays ? `${effectiveDays} hari` : "aktual"})
           </p>
         </div>
 
         {/* Total Yield Tanpa Preskripsi (Baseline) */}
-        <div className="rounded-lg border border-slate-200/90 bg-slate-50 p-3.5 transition-colors dark:border-slate-800 dark:bg-slate-950/60">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Yield Tanpa Preskripsi
+        <div className="rounded-lg border border-slate-200/90 bg-slate-50 p-2.5 sm:p-3.5 transition-colors dark:border-slate-800 dark:bg-slate-950/60">
+          <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Yield Baseline
           </p>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="font-mono text-2xl font-bold text-slate-600 dark:text-slate-300">
+          <div className="mt-0.5 sm:mt-1 flex items-baseline gap-1.5">
+            <span className="font-mono text-xl sm:text-2xl font-bold text-slate-600 dark:text-slate-300">
               {yieldBase}
             </span>
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
               {unitLabel}
             </span>
           </div>
-          <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
-            Modul konvensional unmitigated UVID
+          <p className="mt-0.5 text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400">
+            Modul konvensional tanpa mitigasi
           </p>
         </div>
 
         {/* Energi Terselamatkan */}
-        <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3.5 transition-colors dark:border-emerald-500/30 dark:bg-emerald-950/30">
-          <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+        <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5 sm:p-3.5 transition-colors dark:border-emerald-500/30 dark:bg-emerald-950/30">
+          <p className="flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
             <ShieldCheck className="h-3.5 w-3.5" />
             <span>Energi Terselamatkan</span>
           </p>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="font-mono text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+          <div className="mt-0.5 sm:mt-1 flex items-baseline gap-1.5">
+            <span className="font-mono text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400">
               +{yieldSaved}
             </span>
             <span className="text-xs font-medium text-emerald-700/80 dark:text-emerald-300/80">
