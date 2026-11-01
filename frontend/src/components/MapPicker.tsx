@@ -225,19 +225,19 @@ export function MapPicker({
       </div>
 
       {/* Preset Cepat Stasiun Iklim & Sentra Silika */}
-      <div className="px-4 py-2 bg-slate-100/70 border-b border-slate-200 flex flex-wrap items-center gap-1.5 text-xs dark:bg-slate-950/50 dark:border-slate-800/80">
-        <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mr-1">
-          Preset Strategis:
+      <div className="px-3 sm:px-4 py-2 bg-slate-100/70 border-b border-slate-200 flex items-center gap-1.5 text-xs dark:bg-slate-950/50 dark:border-slate-800/80 overflow-x-auto scrollbar-none sm:flex-wrap">
+        <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mr-1 shrink-0">
+          Preset:
         </span>
         {PRESET_LOCATIONS.map((loc) => (
           <button
             key={loc.name}
             onClick={() => onSelectCoordinate(loc.lat, loc.lon, loc.name)}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-white text-slate-700 hover:bg-amber-50 hover:text-amber-700 border border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-amber-300 dark:border-slate-800 transition-all active:scale-95"
+            className="flex min-h-[36px] sm:min-h-0 shrink-0 items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-medium bg-white text-slate-700 hover:bg-amber-50 hover:text-amber-700 border border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-amber-300 dark:border-slate-800 transition-all active:scale-95"
             title={`${loc.name} - ${loc.tag}`}
           >
-            <MapPin className="h-3 w-3 text-amber-500" />
-            <span>{loc.name}</span>
+            <MapPin className="h-3 w-3 text-amber-500 shrink-0" />
+            <span className="whitespace-nowrap">{loc.name}</span>
             <span className="hidden md:inline text-[9px] px-1 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-mono">
               {loc.tag}
             </span>
@@ -315,7 +315,7 @@ export function MapPicker({
         )}
 
         {/* HUD Petunjuk Interaksi & Koordinat */}
-        <div className="absolute bottom-3 left-3 z-10 bg-white/90 backdrop-blur-md px-3.5 py-2 rounded-lg border border-slate-200 text-xs text-slate-700 pointer-events-none flex items-center gap-2 shadow-md dark:bg-slate-950/85 dark:border-slate-800 dark:text-slate-300">
+        <div className="hidden sm:flex absolute bottom-3 left-3 z-10 bg-white/90 backdrop-blur-md px-3.5 py-2 rounded-lg border border-slate-200 text-xs text-slate-700 pointer-events-none items-center gap-2 shadow-md dark:bg-slate-950/85 dark:border-slate-800 dark:text-slate-300">
           <Navigation className="w-3.5 h-3.5 text-amber-500 shrink-0" />
           <span className="font-medium text-[11px]">
             Klik titik mana saja di peta kepulauan Indonesia untuk analisis preskripsi lokasi baru.

@@ -676,14 +676,14 @@ export default function HomePage() {
                   Kepmen ESDM 296K/2023
                 </span>
               </div>
-              <h1 className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-base">
+              <h1 className="text-xs font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-base line-clamp-1 sm:line-clamp-none">
                 Site-Adaptive Tropical Resilient Intelligent Architecture for Photovoltaics
               </h1>
             </div>
           </div>
 
           {/* Area Tengah & Kanan: Utility, Theme Toggle, Status Server */}
-          <div className="flex items-center gap-2.5 text-xs">
+          <div className="flex items-center gap-2 sm:gap-2.5 text-xs">
             {/* Status Mesin Komputasi (FastAPI vs Pyodide/Web Worker Client Mode) */}
             <div
               title={
@@ -691,10 +691,10 @@ export default function HomePage() {
                   ? "Terhubung ke server Python FastAPI (Port 8000)"
                   : "Berjalan di browser via Pyodide WebAssembly / Web Worker tanpa ketergantungan server lokal (Mode Serverless GitHub Pages)."
               }
-              className="hidden md:flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+              className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] sm:text-[11px] font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
             >
               <span
-                className={`h-2 w-2 rounded-full ${
+                className={`h-2 w-2 rounded-full shrink-0 ${
                   engineMode === "fastapi"
                     ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]"
                     : engineMode === "worker"
@@ -702,18 +702,21 @@ export default function HomePage() {
                       : "bg-slate-400"
                 }`}
               />
-              <span>
+              <span className="hidden sm:inline">
                 {engineMode === "fastapi" ? (
                   <>
                     Backend: <strong className="text-emerald-600 dark:text-emerald-400">FastAPI Online</strong>
                   </>
                 ) : engineMode === "worker" ? (
                   <>
-                    Engine: <strong className="text-sky-600 dark:text-sky-400">Wasm Worker (Client Mode)</strong>
+                    Engine: <strong className="text-sky-600 dark:text-sky-400">Wasm Worker</strong>
                   </>
                 ) : (
                   "Memeriksa Engine..."
                 )}
+              </span>
+              <span className="sm:hidden font-mono font-bold text-[9px]">
+                {engineMode === "fastapi" ? "FastAPI" : "WASM"}
               </span>
             </div>
 
@@ -738,8 +741,9 @@ export default function HomePage() {
         <section className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-5">
           {/* Kolom Kiri: Sidebar Workflow 5 Tahap (Sticky saat halaman di-scroll) */}
           <div
-            className={`${isSidebarOpen ? "lg:col-span-3" : "lg:col-span-1"
-              } lg:sticky lg:top-20 lg:self-start lg:z-30 transition-all duration-200`}
+            className={`${
+              isSidebarOpen ? "lg:col-span-3 xl:col-span-3" : "lg:col-span-1"
+            } lg:sticky lg:top-20 lg:self-start lg:z-30 transition-all duration-200 w-full`}
           >
             <AnalysisSidebar
               activeMenu={activeMenu}
@@ -747,11 +751,18 @@ export default function HomePage() {
               configuration={menuConfiguration}
               isOpen={isSidebarOpen}
               onToggle={() => setIsSidebarOpen((open) => !open)}
+              stepStatus={{
+                location: Boolean(selectedLat && selectedLon),
+                data: Boolean(nasaData?.rows?.length || openMeteoData?.rows?.length || bmkgData?.rows?.length),
+                training: Boolean(result),
+                visualize: Boolean(nasaData?.rows?.length || openMeteoData?.rows?.length || bmkgData?.rows?.length || result),
+                prescriptive: Boolean(result),
+              }}
             />
           </div>
 
           {/* Kolom Kanan: Kanvas Geospasial & Panel Keputusan */}
-          <div className={`${isSidebarOpen ? "lg:col-span-9" : "lg:col-span-11"} min-w-0 flex flex-col gap-4`}>
+          <div className={`${isSidebarOpen ? "lg:col-span-9 xl:col-span-9" : "lg:col-span-11"} min-w-0 flex flex-col gap-4 w-full`}>
             {activeMenu === "location" && (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/90 bg-white p-4 shadow-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900 dark:shadow-xl">

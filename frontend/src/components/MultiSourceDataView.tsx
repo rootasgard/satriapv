@@ -101,9 +101,9 @@ export function MultiSourceDataView({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 max-w-full">
             {/* Tab Tampilan */}
-            <div className="flex items-center rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-xs font-medium dark:border-slate-800 dark:bg-slate-950">
+            <div className="flex items-center rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-xs font-medium dark:border-slate-800 dark:bg-slate-950 overflow-x-auto max-w-full scrollbar-none">
               <button
                 type="button"
                 onClick={() => setActiveTab("all")}
@@ -425,25 +425,25 @@ function OpenMeteoCard({ state }: { state: SourceControlState }) {
         <div className="grid grid-cols-2 gap-2">
           <label className="flex flex-col gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-400">
             <span className="flex items-center gap-1">
-              <Calendar className="h-3 w-3" /> Tanggal Mulai
+              <Calendar className="h-3 w-3 text-sky-500" /> Tanggal Mulai
             </span>
             <input
               type="date"
               value={state.startDate}
               onChange={(e) => state.onStartDateChange(e.target.value)}
-              className="h-8 rounded-md border border-slate-300 bg-white px-2 text-[11px] text-slate-800 focus:outline-none focus:ring-1 focus:ring-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              className="h-9 min-h-[36px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs text-slate-900 transition-colors focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 [color-scheme:light] dark:[color-scheme:dark]"
             />
           </label>
 
           <label className="flex flex-col gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-400">
             <span className="flex items-center gap-1">
-              <Calendar className="h-3 w-3" /> Tanggal Akhir
+              <Calendar className="h-3 w-3 text-sky-500" /> Tanggal Akhir
             </span>
             <input
               type="date"
               value={state.endDate}
               onChange={(e) => state.onEndDateChange(e.target.value)}
-              className="h-8 rounded-md border border-slate-300 bg-white px-2 text-[11px] text-slate-800 focus:outline-none focus:ring-1 focus:ring-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              className="h-9 min-h-[36px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs text-slate-900 transition-colors focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 [color-scheme:light] dark:[color-scheme:dark]"
             />
           </label>
         </div>
@@ -537,25 +537,25 @@ function NasaPowerCard({ state }: { state: SourceControlState }) {
         <div className="grid grid-cols-2 gap-2">
           <label className="flex flex-col gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-400">
             <span className="flex items-center gap-1">
-              <Calendar className="h-3 w-3" /> Tanggal Mulai
+              <Calendar className="h-3 w-3 text-amber-500" /> Tanggal Mulai
             </span>
             <input
               type="date"
               value={state.startDate}
               onChange={(e) => state.onStartDateChange(e.target.value)}
-              className="h-8 rounded-md border border-slate-300 bg-white px-2 text-[11px] text-slate-800 focus:outline-none focus:ring-1 focus:ring-amber-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              className="h-9 min-h-[36px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs text-slate-900 transition-colors focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 [color-scheme:light] dark:[color-scheme:dark]"
             />
           </label>
 
           <label className="flex flex-col gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-400">
             <span className="flex items-center gap-1">
-              <Calendar className="h-3 w-3" /> Tanggal Akhir
+              <Calendar className="h-3 w-3 text-amber-500" /> Tanggal Akhir
             </span>
             <input
               type="date"
               value={state.endDate}
               onChange={(e) => state.onEndDateChange(e.target.value)}
-              className="h-8 rounded-md border border-slate-300 bg-white px-2 text-[11px] text-slate-800 focus:outline-none focus:ring-1 focus:ring-amber-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              className="h-9 min-h-[36px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs text-slate-900 transition-colors focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 [color-scheme:light] dark:[color-scheme:dark]"
             />
           </label>
         </div>

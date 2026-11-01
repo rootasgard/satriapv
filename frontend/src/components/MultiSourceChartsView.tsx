@@ -162,7 +162,7 @@ export function MultiSourceChartsView({
           </div>
 
           {/* Selector Tab Sumber Data */}
-          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-xs font-medium dark:border-slate-800 dark:bg-slate-950">
+          <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-xs font-medium dark:border-slate-800 dark:bg-slate-950 overflow-x-auto max-w-full scrollbar-none">
             <button
               type="button"
               onClick={() => handleSelectTab("all")}

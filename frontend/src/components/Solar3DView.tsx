@@ -382,10 +382,10 @@ export function Solar3DView({
 
       {/* Model dan legenda */}
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(270px,0.75fr)]">
-        <div className="relative h-[320px] w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-800/80 dark:bg-slate-950">
-          <canvas ref={canvasRef} className="h-full w-full cursor-grab active:cursor-grabbing" />
-          <div className="pointer-events-none absolute left-3 top-3 rounded-md border border-slate-200 bg-white/90 px-2.5 py-1 text-[11px] font-medium text-slate-700 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-950/80 dark:text-slate-300">
-            Klik &amp; geser kursor untuk memutar model. Pilih lapisan di legenda untuk inspeksi.
+        <div className="relative h-[280px] sm:h-[320px] w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-800/80 dark:bg-slate-950">
+          <canvas ref={canvasRef} className="h-full w-full cursor-grab active:cursor-grabbing touch-none" />
+          <div className="pointer-events-none absolute left-2.5 top-2.5 rounded-md border border-slate-200 bg-white/90 px-2 py-0.5 text-[10px] sm:text-[11px] font-medium text-slate-700 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-950/80 dark:text-slate-300">
+            Geser atau sentuh untuk memutar model 3D SHJ
           </div>
         </div>
 
