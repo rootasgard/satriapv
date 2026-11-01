@@ -1,9 +1,11 @@
-import type { NextConfig } from "next";
-
-const nextConfig: NextConfig = {
+/** @type {import('next').NextConfig} */
+const nextConfig = {
   output: "export",
   basePath: process.env.GITHUB_ACTIONS === "true" ? "/satriapv" : "",
   trailingSlash: true,
+  images: {
+    unoptimized: true,
+  },
   turbopack: {
     rules: {
       "*.css": {
@@ -15,3 +17,4 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+

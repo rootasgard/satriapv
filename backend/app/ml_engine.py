@@ -134,8 +134,8 @@ class MLEngine:
         evals = self.model.evals_result()
         train_rmse_series = evals.get("validation_0", {}).get("rmse", [])
         if train_rmse_series:
-            # Ambil sampel 8 titik terdistribusi merata dari iterasi awal hingga konvergen
-            num_points = min(8, len(train_rmse_series))
+            # Ambil sampel titik sesuai n_trials yang ditentukan pengguna
+            num_points = max(1, min(n_trials, len(train_rmse_series)))
             indices = np.unique(
                 np.linspace(0, len(train_rmse_series) - 1, num=num_points, dtype=int)
             )

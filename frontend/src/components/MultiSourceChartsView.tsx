@@ -458,10 +458,25 @@ function SingleSourceChartCard({
     activePlotParams.some((param) => typeof row[param] === "number")
   );
 
-  // Sampling data agar visualisasi tetap responsif dan tidak lag
+  // Deteksi rentang multi-tahun untuk penyesuaian label sumbu X
+  const firstYear = points[0]?.timestamp ? String(points[0].timestamp).slice(0, 4) : "";
+  const lastYear = points[points.length - 1]?.timestamp ? String(points[points.length - 1].timestamp).slice(0, 4) : "";
+  const isMultiYear = Boolean(firstYear && lastYear && firstYear !== lastYear);
+
+  const formatTick = (val: any) => {
+    if (typeof val !== "string") return String(val);
+    if (isMultiYear) {
+      if (val.length === 7) return `${val.slice(5)}/'${val.slice(2, 4)}`;
+      if (val.length >= 10) return `'${val.slice(2, 4)}-${val.slice(5, 10)}`;
+    }
+    return val.length >= 10 ? val.slice(5) : val;
+  };
+
+  // Sampling data adaptif agar visualisasi tetap responsif dan mencakup seluruh periode
+  const maxVisualPoints = 120;
   const chartRows =
-    points.length > 50
-      ? points.filter((_, idx) => idx % Math.ceil(points.length / 50) === 0)
+    points.length > maxVisualPoints
+      ? points.filter((_, idx) => idx % Math.ceil(points.length / maxVisualPoints) === 0)
       : points;
 
   const hasGhi = activePlotParams.includes("GHI");
@@ -544,7 +559,7 @@ function SingleSourceChartCard({
                 stroke={axisStroke}
                 tick={{ fontSize: 9 }}
                 minTickGap={24}
-                tickFormatter={(val) => (typeof val === "string" && val.length >= 10 ? val.slice(5) : val)}
+                tickFormatter={formatTick}
               />
               <YAxis
                 yAxisId="left"
@@ -602,7 +617,7 @@ function SingleSourceChartCard({
                 stroke={axisStroke}
                 tick={{ fontSize: 9 }}
                 minTickGap={24}
-                tickFormatter={(val) => (typeof val === "string" && val.length >= 10 ? val.slice(5) : val)}
+                tickFormatter={formatTick}
               />
               <YAxis
                 yAxisId="left"
@@ -657,7 +672,7 @@ function SingleSourceChartCard({
                 stroke={axisStroke}
                 tick={{ fontSize: 9 }}
                 minTickGap={24}
-                tickFormatter={(val) => (typeof val === "string" && val.length >= 10 ? val.slice(5) : val)}
+                tickFormatter={formatTick}
               />
               <YAxis
                 yAxisId="left"

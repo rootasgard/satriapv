@@ -125,18 +125,94 @@ async function postJson<T>(path: string, payload: unknown): Promise<T> {
   return body as T;
 }
 
+/**
+ * Agregasi deret waktu berdasarkan resolusi temporal (weekly, monthly, yearly)
+ */
+function aggregateRowsByResolution(
+  rows: Array<Record<string, string | number>>,
+  resolution: string
+): Array<Record<string, string | number>> {
+  if (!rows.length || resolution === "hourly" || resolution === "three-hourly") {
+    return rows;
+  }
+
+  if (resolution === "daily") {
+    // Pastikan jika data awal adalah hourly, diagregasi per hari
+    const firstStamp = String(rows[0]?.timestamp || "");
+    if (!firstStamp.includes(" ") && !firstStamp.includes("T")) {
+      return rows; // Sudah berformat harian (YYYY-MM-DD)
+    }
+  }
+
+  const groups = new Map<string, Array<Record<string, string | number>>>();
+
+  for (const row of rows) {
+    const rawStamp = String(row.timestamp || "");
+    let groupKey = rawStamp;
+
+    // Ekstraksi tanggal standar YYYY-MM-DD
+    const datePart = rawStamp.split(" ")[0].split("T")[0];
+    if (resolution === "daily") {
+      groupKey = datePart;
+    } else if (resolution === "monthly") {
+      groupKey = datePart.slice(0, 7); // YYYY-MM
+    } else if (resolution === "yearly") {
+      groupKey = datePart.slice(0, 4); // YYYY
+    } else if (resolution === "weekly") {
+      // Hitung awal minggu (Senin)
+      const d = new Date(datePart);
+      if (!isNaN(d.getTime())) {
+        const day = d.getDay();
+        const diff = d.getDate() - day + (day === 0 ? -6 : 1); // Senin
+        const monday = new Date(d.setDate(diff));
+        groupKey = monday.toISOString().slice(0, 10);
+      } else {
+        groupKey = datePart;
+      }
+    }
+
+    if (!groups.has(groupKey)) {
+      groups.set(groupKey, []);
+    }
+    groups.get(groupKey)!.push(row);
+  }
+
+  const aggregated: Array<Record<string, string | number>> = [];
+  const numericKeys = ["GHI", "Ta", "RH", "wind_speed", "UV_B", "Tm_Faiman", "Degradation_Rate_k"];
+
+  for (const [key, groupRows] of groups.entries()) {
+    const aggRow: Record<string, string | number> = { timestamp: key };
+    for (const numKey of numericKeys) {
+      const validVals = groupRows
+        .map((r) => r[numKey])
+        .filter((v): v is number => typeof v === "number" && !isNaN(v));
+
+      if (validVals.length > 0) {
+        const sum = validVals.reduce((acc, cur) => acc + cur, 0);
+        const mean = sum / validVals.length;
+        aggRow[numKey] = Number(mean.toFixed(2));
+      }
+    }
+    if (Object.keys(aggRow).length > 1) {
+      aggregated.push(aggRow);
+    }
+  }
+
+  return aggregated.sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp)));
+}
+
 // Fetcher mandiri client-side Open-Meteo (CORS-enabled public API)
 async function fetchDirectOpenMeteo(payload: LocationDataPayload): Promise<LocationDataResponse> {
-  const daily = payload.temporal_resolution !== "hourly";
+  const isHourly = payload.temporal_resolution === "hourly";
   const start = payload.start_date;
   const end = payload.end_date;
 
   const variables: Record<string, string> = {
-    GHI: daily ? "shortwave_radiation_sum" : "shortwave_radiation",
-    Ta: daily ? "temperature_2m_mean" : "temperature_2m",
-    RH: daily ? "relative_humidity_2m_mean" : "relative_humidity_2m",
-    wind_speed: daily ? "wind_speed_10m_mean" : "wind_speed_10m",
-    UV_B: daily ? "uv_index_max" : "uv_index",
+    GHI: isHourly ? "shortwave_radiation" : "shortwave_radiation_sum",
+    Ta: isHourly ? "temperature_2m" : "temperature_2m_mean",
+    RH: isHourly ? "relative_humidity_2m" : "relative_humidity_2m_mean",
+    wind_speed: isHourly ? "wind_speed_10m" : "wind_speed_10m_mean",
+    UV_B: isHourly ? "uv_index" : "uv_index_max",
   };
 
   const selected = payload.parameters.filter((p) => p in variables);
@@ -148,7 +224,7 @@ async function fetchDirectOpenMeteo(payload: LocationDataPayload): Promise<Locat
     start_date: start,
     end_date: end,
     timezone: "Asia/Jakarta",
-    [daily ? "daily" : "hourly"]: selectedVars.join(","),
+    [isHourly ? "hourly" : "daily"]: selectedVars.join(","),
   });
 
   const res = await fetch(`https://archive-api.open-meteo.com/v1/archive?${query}`, {
@@ -156,7 +232,7 @@ async function fetchDirectOpenMeteo(payload: LocationDataPayload): Promise<Locat
   });
   if (!res.ok) throw new Error(`Open-Meteo returned status ${res.status}`);
   const json = await res.json();
-  const series = daily ? json.daily : json.hourly;
+  const series = isHourly ? json.hourly : json.daily;
   if (!series || !series.time) throw new Error("Data Open-Meteo kosong untuk rentang ini.");
 
   const reverse: Record<string, string> = {};
@@ -164,31 +240,34 @@ async function fetchDirectOpenMeteo(payload: LocationDataPayload): Promise<Locat
     reverse[v] = k;
   }
 
-  const rows: Array<Record<string, string | number>> = (series.time as string[]).map((stamp, idx) => {
+  const rawRows: Array<Record<string, string | number>> = (series.time as string[]).map((stamp, idx) => {
     const row: Record<string, string | number> = { timestamp: stamp };
     for (const [apiKey, valArr] of Object.entries(series)) {
       if (apiKey !== "time" && reverse[apiKey]) {
         const val = (valArr as number[])[idx];
         if (val !== null && val !== undefined) {
           const paramKey = reverse[apiKey];
-          row[paramKey] = daily && paramKey === "GHI" ? Number((val * (1000 / 86.4)).toFixed(2)) : val;
+          row[paramKey] = !isHourly && paramKey === "GHI" ? Number((val * (1000 / 86.4)).toFixed(2)) : val;
         }
       }
     }
     return row;
   });
 
+  const rows = aggregateRowsByResolution(rawRows, payload.temporal_resolution);
+
   return {
     source: "Open-Meteo Archive (Direct Browser)",
     temporal_resolution: payload.temporal_resolution,
     rows,
-    note: "Ditarik langsung oleh browser via REST API Open-Meteo (Serverless Client-Side).",
+    note: `Ditarik langsung oleh browser via REST API Open-Meteo (${rows.length} titik data sesuai resolusi ${payload.temporal_resolution}).`,
   };
 }
 
 // Fetcher mandiri client-side NASA POWER (CORS-enabled public API)
 async function fetchDirectNasaPower(payload: LocationDataPayload): Promise<LocationDataResponse> {
-  const temporal = payload.temporal_resolution === "hourly" ? "hourly" : "daily";
+  const isHourly = payload.temporal_resolution === "hourly";
+  const temporal = isHourly ? "hourly" : "daily";
   const start = payload.start_date.replace(/-/g, "");
   const end = payload.end_date.replace(/-/g, "");
 
@@ -227,7 +306,7 @@ async function fetchDirectNasaPower(payload: LocationDataPayload): Promise<Locat
   }
 
   const stamps = Object.keys(sourceData[selectedNasa[0]] || {}).sort();
-  const rows: Array<Record<string, string | number>> = [];
+  const rawRows: Array<Record<string, string | number>> = [];
 
   for (const stamp of stamps) {
     let displayStamp = stamp;
@@ -242,19 +321,21 @@ async function fetchDirectNasaPower(payload: LocationDataPayload): Promise<Locat
       const val = (series as Record<string, number>)[stamp];
       if (val !== undefined && val !== -999) {
         const key = reverse[paramCode] || paramCode;
-        row[key] = key === "GHI" && temporal !== "hourly" ? Number((val * (1000 / 24)).toFixed(2)) : val;
+        row[key] = key === "GHI" && !isHourly ? Number((val * (1000 / 24)).toFixed(2)) : val;
       }
     }
     if (Object.keys(row).length > 1) {
-      rows.push(row);
+      rawRows.push(row);
     }
   }
+
+  const rows = aggregateRowsByResolution(rawRows, payload.temporal_resolution);
 
   return {
     source: "NASA POWER (Direct Browser)",
     temporal_resolution: payload.temporal_resolution,
     rows,
-    note: "Ditarik langsung oleh browser via REST API NASA POWER (Serverless Client-Side).",
+    note: `Ditarik langsung oleh browser via REST API NASA POWER (${rows.length} titik data sesuai resolusi ${payload.temporal_resolution}).`,
   };
 }
 
@@ -283,8 +364,22 @@ export const api = {
     }
   },
 
-  analyze(payload: AnalyzePayload): Promise<AnalysisResponse> {
-    return postJson<AnalysisResponse>("/api/analyze", payload);
+  async analyze(payload: AnalyzePayload): Promise<AnalysisResponse> {
+    try {
+      return await postJson<AnalysisResponse>("/api/analyze", payload);
+    } catch {
+      // Fallback langsung ke Two-Stage Calibrated Ensemble TypeScript Engine (Pure Client-Side / GitHub Pages)
+      const { runTwoStageEnsembleInference } = await import("@/lib/ensembleMlEngine");
+      return await runTwoStageEnsembleInference({
+        latitude: payload.latitude,
+        longitude: payload.longitude,
+        region_name: payload.region_name,
+        start_date: payload.start_date,
+        end_date: payload.end_date,
+        n_trials: payload.n_trials,
+        source: payload.source,
+      });
+    }
   },
 
   async fetchLocationData(payload: LocationDataPayload): Promise<LocationDataResponse> {

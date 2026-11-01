@@ -53,7 +53,7 @@ export function EnergyYieldCard({ data, startDate, endDate, locationName }: Ener
   }, [startDate, endDate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const effectiveDays = data.period_days || periodInfo?.totalDays;
-  const effectiveMonths = data.period_months || (periodInfo ? Math.min(periodInfo.totalMonths, 12) : undefined);
+  const effectiveMonths = data.period_months || periodInfo?.totalMonths || (data.monthly_yield_breakdown_kwh_m2?.length);
 
   // Rasio konversi kWh/m² ke kWh/kWp
   const kwpFactor = React.useMemo(() => {
@@ -65,32 +65,27 @@ export function EnergyYieldCard({ data, startDate, endDate, locationName }: Ener
     return 1 / 0.1848; // Fallback rasio PCE STC 18.48%
   }, [data]);
 
-  // --- Bangun data grafik dinamis sesuai bulan aktual dalam periode ---
+  // --- Bangun data grafik dinamis sesuai bulan aktual dalam periode (bisa 12, 24, atau N bulan) ---
   const chartData = React.useMemo(() => {
     const rawYields = data.monthly_yield_breakdown_kwh_m2 || [];
-
-    // Jika backend mengirim daftar nomor bulan spesifik (1-12)
-    if (data.months_in_data && data.months_in_data.length === rawYields.length) {
-      return rawYields.map((val, idx) => {
-        const mNum = data.months_in_data![idx];
-        const valConverted = unitMode === "kwp" ? val * kwpFactor : val;
-        return {
-          month: monthNames[mNum - 1] ?? `B${mNum}`,
-          yield: Number(valConverted.toFixed(2)),
-        };
-      });
-    }
+    const isMultiYear = (periodInfo?.totalMonths && periodInfo.totalMonths > 12) || rawYields.length > 12;
 
     // Jika periode tersedia dari props start/end date
     if (periodInfo) {
-      const { startMonth, totalMonths } = periodInfo;
-      const count = Math.min(totalMonths, rawYields.length || 12);
+      const { startMonth, startYear, totalMonths } = periodInfo;
+      const count = Math.max(totalMonths, rawYields.length);
       return Array.from({ length: count }, (_, i) => {
-        const mIdx = (startMonth + i) % 12;
+        const absoluteMonth = startMonth + i;
+        const currentYear = startYear + Math.floor(absoluteMonth / 12);
+        const mIdx = absoluteMonth % 12;
         const val = rawYields[i] ?? rawYields[mIdx] ?? 0;
         const valConverted = unitMode === "kwp" ? val * kwpFactor : val;
+        const yearShort = String(currentYear).slice(2);
+        const monthLabel = isMultiYear ? `${monthNames[mIdx]} '${yearShort}` : monthNames[mIdx];
+
         return {
-          month: monthNames[mIdx],
+          month: monthLabel,
+          fullMonth: `${monthNames[mIdx]} ${currentYear}`,
           yield: Number(valConverted.toFixed(2)),
         };
       });
@@ -99,12 +94,17 @@ export function EnergyYieldCard({ data, startDate, endDate, locationName }: Ener
     // Fallback: tampilkan semua nilai yang ada
     return rawYields.map((val, idx) => {
       const valConverted = unitMode === "kwp" ? val * kwpFactor : val;
+      const mIdx = idx % 12;
+      const yearOffset = Math.floor(idx / 12);
+      const label = isMultiYear ? `${monthNames[mIdx]} +${yearOffset}th` : (monthNames[mIdx] ?? `M${idx + 1}`);
+
       return {
-        month: monthNames[idx] ?? `M${idx + 1}`,
+        month: label,
+        fullMonth: monthNames[mIdx] ?? `Bulan ${idx + 1}`,
         yield: Number(valConverted.toFixed(2)),
       };
     });
-  }, [data.monthly_yield_breakdown_kwh_m2, data.months_in_data, periodInfo, unitMode, kwpFactor]);
+  }, [data.monthly_yield_breakdown_kwh_m2, periodInfo, unitMode, kwpFactor]);
 
   const gridStroke = isDark ? "#1e293b" : "#e2e8f0";
   const axisStroke = isDark ? "#64748b" : "#94a3b8";

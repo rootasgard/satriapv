@@ -140,13 +140,13 @@ def compute_energy_yield_prediction(
         period_start = df.index.min()
         period_end = df.index.max()
         period_days = max(1, (period_end - period_start).days + 1)
-        # Bulan unik yang benar-benar tercakup dalam data
-        months_in_data = sorted(df.index.month.unique().tolist())
+        total_span_months = (period_end.year - period_start.year) * 12 + (period_end.month - period_start.month) + 1
+        period_months = max(1, total_span_months)
+        months_in_data = list(range(1, period_months + 1))
     else:
         period_days = int(len(df) * dt_hours / 24)
+        period_months = 12
         months_in_data = list(range(1, 13))
-
-    period_months = len(months_in_data)
 
     # --- Parameter efisiensi SHJ terpreskripsi ---
     pce_adapted = float(prescriptive_recipe.get("target_pce_percent", 18.48)) / 100.0
@@ -196,21 +196,22 @@ def compute_energy_yield_prediction(
         if e_stc_unweighted > 0 else 82.4
     )
 
-    # --- Breakdown energi per bulan (hanya bulan yang ada dalam data) ---
+    # --- Breakdown energi per bulan (sesuai seluruh rentang bulan aktual dalam data) ---
     if isinstance(df.index, pd.DatetimeIndex) and period_months > 0:
         df_temp = pd.DataFrame({"ey": ey_adapted_steps, "ey_base": ey_base_steps}, index=df.index)
-        monthly_group = df_temp.groupby(df_temp.index.month)["ey"].sum()
-        # Hasilkan list berurutan sesuai bulan aktual dalam data
+        monthly_group = df_temp.groupby(df_temp.index.to_period("M"))["ey"].sum()
         monthly_yield = [
-            float(np.round(monthly_group.get(m, 0.0), 2))
-            for m in months_in_data
+            float(np.round(val, 2))
+            for val in monthly_group.values
         ]
+        period_months = len(monthly_yield)
+        months_in_data = [int(p.month) for p in monthly_group.index]
     else:
         # Fallback: distribusi profil tropik Indonesia, diturunkan ke total aktual
         season_weights = np.array([0.077, 0.073, 0.081, 0.084, 0.091, 0.089,
                                     0.090, 0.094, 0.092, 0.087, 0.078, 0.069])
         season_weights = season_weights / season_weights.sum()
-        monthly_yield = [float(np.round(total_adapted * w, 2)) for w in season_weights]
+        monthly_yield = [float(np.round(total_adapted * (w / 12 * period_months), 2)) for w in np.resize(season_weights, period_months)]
 
     return {
         # --- Nilai total selama periode (bukan per tahun) ---

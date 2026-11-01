@@ -1,3 +1,8 @@
 /config.py
 /main.py
 /prd_ai_agent_task_breakdown.md
+__pycache__/
+*.py[cod]
+frontend/.next/
+frontend/out/
+node_modules/
