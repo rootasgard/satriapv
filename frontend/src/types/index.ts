@@ -87,6 +87,9 @@ export interface ChartDataPoint {
   UV_B: number;
   RH: number;
   Degradation_Rate_k: number;
+  Actual_PLR?: number | null;
+  Predicted_PLR?: number | null;
+  Residual_Error?: number | null;
 }
 
 export interface ComparisonSource {
@@ -117,4 +120,3 @@ export interface PresetSite {
   silica_region?: string;
   climate_profile?: string;
 }
-

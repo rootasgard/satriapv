@@ -309,7 +309,7 @@ export function Solar3DView({
           </div>
           <div>
             <h2 className="text-sm font-bold tracking-tight text-slate-900 uppercase dark:text-slate-100 sm:text-base">
-              Model 3D Lapisan Sel Surya SHJ (Silicon Heterojunction)
+              Model Lapisan Sel Surya SHJ
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Visualisasi tumpukan heterostruktur semikonduktor dengan formulasi material preskriptif

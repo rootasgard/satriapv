@@ -213,19 +213,6 @@ export function MultiSourceChartsView({
               <span>BMKG</span>
               {!hasBmkg && <span className="text-[9px] opacity-60">(kosong)</span>}
             </button>
-            <button
-              type="button"
-              onClick={() => handleSelectTab("training")}
-              className={`flex items-center gap-1 rounded-md px-2.5 py-1 transition-all ${
-                activeTab === "training"
-                  ? "bg-white font-bold text-purple-600 shadow-sm dark:bg-slate-800 dark:text-purple-400"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
-              }`}
-            >
-              <Activity className="h-3 w-3" />
-              <span>Data Training</span>
-              {!hasTraining && <span className="text-[9px] opacity-60">(kosong)</span>}
-            </button>
           </div>
         </div>
 
@@ -417,7 +404,7 @@ export function MultiSourceChartsView({
               Data Training Belum Dijalankan
             </h4>
             <p className="mt-1 max-w-sm text-xs text-slate-500 dark:text-slate-400">
-              Silakan latih model pada Step 3 (Model Training) untuk menghasilkan data runtun waktu rekayasa fitur.
+              Silakan latih model pada Step 4 (Model Training) untuk menghasilkan data runtun waktu rekayasa fitur.
             </p>
           </div>
         )}
@@ -482,6 +469,10 @@ function SingleSourceChartCard({
   const hasGhi = activePlotParams.includes("GHI");
   const hasOthers = activePlotParams.some((p) => p !== "GHI");
   const useDualAxis = hasGhi && hasOthers;
+  const ghiAxisWidth = 52;
+  const leftAxisWidth = useDualAxis ? 34 : hasGhi ? ghiAxisWidth : 34;
+  const chartLeftMargin = hasGhi && !useDualAxis ? 0 : -10;
+  const chartRightMargin = useDualAxis ? 0 : 12;
 
   // Hitung ringkasan statistik cepat
   const ghiVals = points.map((r) => r.GHI).filter((v): v is number => typeof v === "number");
@@ -541,7 +532,7 @@ function SingleSourceChartCard({
       <div className="h-72 sm:h-80 w-full pt-3">
         <ResponsiveContainer width="100%" height="100%">
           {visualType === "area" ? (
-            <AreaChart data={chartRows} margin={{ top: 10, right: useDualAxis ? 36 : 12, left: -10, bottom: 0 }}>
+            <AreaChart data={chartRows} margin={{ top: 10, right: chartRightMargin, left: chartLeftMargin, bottom: 0 }}>
               <defs>
                 {activePlotParams.map((param) => {
                   const cfg = PARAM_CONFIGS[param] || { color: "#f59e0b" };
@@ -565,7 +556,8 @@ function SingleSourceChartCard({
                 yAxisId="left"
                 stroke={axisStroke}
                 tick={{ fontSize: 9 }}
-                width={34}
+                width={leftAxisWidth}
+                unit={hasGhi && !useDualAxis ? " W" : undefined}
                 tickFormatter={(v) => Number(v).toFixed(0)}
               />
               {useDualAxis && (
@@ -574,7 +566,7 @@ function SingleSourceChartCard({
                   orientation="right"
                   stroke="#f59e0b"
                   tick={{ fontSize: 9 }}
-                  width={38}
+                  width={ghiAxisWidth}
                   unit=" W"
                   tickFormatter={(v) => Number(v).toFixed(0)}
                 />
@@ -610,7 +602,7 @@ function SingleSourceChartCard({
               })}
             </AreaChart>
           ) : visualType === "bar" ? (
-            <BarChart data={chartRows} margin={{ top: 10, right: useDualAxis ? 36 : 12, left: -10, bottom: 0 }}>
+            <BarChart data={chartRows} margin={{ top: 10, right: chartRightMargin, left: chartLeftMargin, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} opacity={0.6} />
               <XAxis
                 dataKey="timestamp"
@@ -623,7 +615,8 @@ function SingleSourceChartCard({
                 yAxisId="left"
                 stroke={axisStroke}
                 tick={{ fontSize: 9 }}
-                width={34}
+                width={leftAxisWidth}
+                unit={hasGhi && !useDualAxis ? " W" : undefined}
                 tickFormatter={(v) => Number(v).toFixed(0)}
               />
               {useDualAxis && (
@@ -632,7 +625,7 @@ function SingleSourceChartCard({
                   orientation="right"
                   stroke="#f59e0b"
                   tick={{ fontSize: 9 }}
-                  width={38}
+                  width={ghiAxisWidth}
                   unit=" W"
                   tickFormatter={(v) => Number(v).toFixed(0)}
                 />
@@ -665,7 +658,7 @@ function SingleSourceChartCard({
               })}
             </BarChart>
           ) : (
-            <LineChart data={chartRows} margin={{ top: 10, right: useDualAxis ? 36 : 12, left: -10, bottom: 0 }}>
+            <LineChart data={chartRows} margin={{ top: 10, right: chartRightMargin, left: chartLeftMargin, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} opacity={0.6} />
               <XAxis
                 dataKey="timestamp"
@@ -678,7 +671,8 @@ function SingleSourceChartCard({
                 yAxisId="left"
                 stroke={axisStroke}
                 tick={{ fontSize: 9 }}
-                width={34}
+                width={leftAxisWidth}
+                unit={hasGhi && !useDualAxis ? " W" : undefined}
                 tickFormatter={(v) => Number(v).toFixed(0)}
               />
               {useDualAxis && (
@@ -687,7 +681,7 @@ function SingleSourceChartCard({
                   orientation="right"
                   stroke="#f59e0b"
                   tick={{ fontSize: 9 }}
-                  width={38}
+                  width={ghiAxisWidth}
                   unit=" W"
                   tickFormatter={(v) => Number(v).toFixed(0)}
                 />
@@ -762,4 +756,3 @@ function CustomChartTooltip({ active, payload, label, isDark }: any) {
     </div>
   );
 }
-

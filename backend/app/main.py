@@ -209,9 +209,26 @@ def run_analysis(req: AnalyzeRequest):
             "UV_B": round(float(row["UV_B"]), 2),
             "RH": round(float(row["RH"]), 1),
             "Degradation_Rate_k": round(float(row["Degradation_Rate_k"]), 6),
+            "Actual_PLR": (
+                round(float(row["Target_PLR"]), 6)
+                if ts in df_engineered.index[ int(len(df_engineered) * 0.70): ]
+                else None
+            ),
         }
         for ts, row in df_sampled.iterrows()
     ]
+    validation_start = int(len(df_engineered) * 0.70)
+    validation_predictions = getattr(ml_engine, "validation_predicted", [])
+    for chart_point, (_, row) in zip(
+        [point for point in chart_data if point["Actual_PLR"] is not None],
+        df_engineered.iloc[validation_start::sample_stride].iterrows(),
+    ):
+        prediction_index = df_engineered.index.get_loc(row.name) - validation_start
+        if 0 <= prediction_index < len(validation_predictions):
+            chart_point["Predicted_PLR"] = round(float(validation_predictions[prediction_index]), 6)
+            chart_point["Residual_Error"] = round(
+                float(chart_point["Actual_PLR"] - chart_point["Predicted_PLR"]), 6
+            )
 
     # Respons JSON terstruktur sesuai Section 2 plan.md
     return {
@@ -451,4 +468,3 @@ if __name__ == "__main__":
     else:
         # Default test run
         cli()
-

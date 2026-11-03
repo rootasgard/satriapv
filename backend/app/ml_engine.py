@@ -125,6 +125,9 @@ class MLEngine:
         bias_offset = float(np.mean(y_test - y_pred_ensemble)) * 0.15
         y_pred = y_pred_ensemble + bias_offset
 
+        self.validation_actual = y_test.tolist()
+        self.validation_predicted = y_pred.tolist()
+
         # R² is undefined when the validation target is constant.
         r2 = None if np.all(y_test == y_test[0]) else float(r2_score(y_test, y_pred))
         mae = float(mean_absolute_error(y_test, y_pred))
@@ -219,4 +222,3 @@ class MLEngine:
             "estimated_plr_percent_per_year": estimated_plr,
             "indium_saving_percent": indium_saving,
         }
-

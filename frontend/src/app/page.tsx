@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
-import { Activity, AlertTriangle, RefreshCw, Sun, Play, MapPin, ShieldAlert, ShieldCheck, Compass, Database, Cpu, TrendingUp, Layers, Globe, Radio, Sparkles, Zap, ArrowRight } from "lucide-react";
+import { Activity, AlertTriangle, RefreshCw, Play, MapPin, ShieldAlert, ShieldCheck, Compass, Cpu, Globe, Radio, Zap } from "lucide-react";
 import { api, type BmkgDistrictOption, type LocationDataResponse } from "@/services/api";
 import type { AnalysisResponse } from "@/types";
 import { AnalysisSidebar, type WorkspaceMenu } from "@/components/AnalysisSidebar";
@@ -12,6 +12,7 @@ import { MultiSourceDataView } from "@/components/MultiSourceDataView";
 import { MapPicker } from "@/components/MapPicker";
 import { WeatherCharts } from "@/components/WeatherCharts";
 import { LiveTraining } from "@/components/LiveTraining";
+import { TrainingDiagnostics } from "@/components/TrainingDiagnostics";
 import { Solar3DView } from "@/components/Solar3DView";
 import { XaiDashboard } from "@/components/XaiDashboard";
 import { PolicyPanel } from "@/components/PolicyPanel";
@@ -347,7 +348,7 @@ export default function HomePage() {
     ? {
       source: `${trainingSource === "nasa-power" ? "NASA POWER" : "Open-Meteo"} · data training`,
       temporal_resolution: "sesuai periode training",
-      rows: result.chart_data.map((point) => ({ ...point })),
+      rows: result.chart_data.map(({ Actual_PLR, Predicted_PLR, Residual_Error, ...point }) => point),
     }
     : null;
 
@@ -552,13 +553,13 @@ export default function HomePage() {
             }
           >
             <option value="ensemble">
-              Two-Stage Ensemble (XGBoost + LightGBM + BMKG)
+              Two-Stage Ensemble
             </option>
             <option value="open-meteo" disabled={!openMeteoData}>
-              Sub-Model B: Open-Meteo Focus (LightGBM)
+              LightGBM
             </option>
             <option value="nasa-power" disabled={!nasaData}>
-              Sub-Model A: NASA POWER Focus (XGBoost)
+              XGBoost
             </option>
           </select>
         </label>
@@ -628,7 +629,6 @@ export default function HomePage() {
             <option value="open-meteo">Open-Meteo</option>
             <option value="nasa-power">NASA POWER</option>
             <option value="bmkg">BMKG</option>
-            <option value="training">Data Training</option>
             <option value="all">Semua Sumber</option>
           </select>
         </label>
@@ -661,13 +661,16 @@ export default function HomePage() {
     );
 
   return (
-    <div className="min-h-[100dvh] flex flex-col font-sans transition-colors duration-200">
+    <div className="min-h-[100dvh] flex flex-col bg-[var(--bg-page)] font-sans transition-colors duration-200">
+      <a className="skip-link" href="#workspace">
+        Lewati ke ruang kerja
+      </a>
       {/* Aeronautical Header & Utility Bar */}
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md px-3 py-2 transition-colors duration-200 dark:border-slate-800 dark:bg-[#070c18]/95 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-2 max-w-[1600px] mx-auto">
+      <header className="app-header sticky top-0 z-40 px-3 py-2.5 sm:px-6 lg:px-8">
+        <div className="flex min-h-10 items-center justify-between gap-3 max-w-[1600px] mx-auto">
           {/* Branding Kiri */}
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-            <div className="relative flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-amber-500/40 bg-white p-0.5 shadow-sm transition-transform hover:scale-105 dark:border-amber-500/30 dark:bg-slate-900">
+            <div className="relative flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-amber-500/40 bg-white p-0.5 dark:border-amber-500/30 dark:bg-slate-900">
               <Image
                 src={`${basePath}/logo.png`}
                 alt="Logo SATRIA-PV"
@@ -693,6 +696,20 @@ export default function HomePage() {
             </div>
           </div>
 
+          <div className="hidden min-w-0 items-center gap-3 border-l border-slate-200 pl-4 text-xs dark:border-slate-800 lg:flex">
+            <div className="min-w-0">
+              <span className="block text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
+                Titik aktif
+              </span>
+              <span className="block max-w-[260px] truncate font-medium text-slate-800 dark:text-slate-200">
+                {selectedName}
+              </span>
+            </div>
+            <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+              {selectedLat.toFixed(3)}°, {selectedLon.toFixed(3)}°
+            </span>
+          </div>
+
           {/* Area Kanan: Engine Status & Theme Toggle */}
           <div className="flex items-center gap-1.5 sm:gap-2 text-xs shrink-0">
             <div
@@ -701,7 +718,7 @@ export default function HomePage() {
                   ? "Terhubung ke server Python FastAPI (Port 8000)"
                   : "Berjalan di browser via Pyodide WebAssembly / Web Worker (Mode Serverless GitHub Pages)."
               }
-              className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] sm:text-[11px] font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+              className="status-chip flex items-center gap-1.5 rounded-md border px-2 py-1 text-[10px] sm:text-[11px] font-medium"
             >
               <span
                 className={`h-2 w-2 rounded-full shrink-0 ${
@@ -726,7 +743,7 @@ export default function HomePage() {
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full p-2.5 sm:p-4 lg:p-6 max-w-[1600px] mx-auto">
+      <main id="workspace" className="app-main flex-1 w-full p-2.5 sm:p-4 lg:p-6 max-w-[1600px] mx-auto">
         {analysisError && (
           <div
             role="alert"
@@ -868,12 +885,17 @@ export default function HomePage() {
                     onRetrain={runTraining}
                   />
                   {result && (
-                    <WeatherCharts
-                      data={result.chart_data}
-                      summary={result.spatial_temporal_summary}
-                      locationName={result.location_info.region_name}
-                      isLoading={analysisLoading}
-                    />
+                    <>
+                      <WeatherCharts
+                        data={result.chart_data}
+                        summary={result.spatial_temporal_summary}
+                        locationName={result.location_info.region_name}
+                        isLoading={analysisLoading}
+                      />
+                      <TrainingDiagnostics
+                        data={result.chart_data ?? []}
+                      />
+                    </>
                   )}
                 </div>
               ) : !nasaData && !openMeteoData ? (

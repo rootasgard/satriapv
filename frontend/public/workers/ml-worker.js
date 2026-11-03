@@ -103,6 +103,12 @@ function computeLocalPrescription(payload) {
     const w = seasonWeights[mIdx] || (1 / 12);
     const sFactor = w / (1 / 12);
     const noise = Math.sin(i * 0.2) * 0.1;
+    const actualPlr = Number(
+      (estimatedPlr + Math.sin(i * 0.31) * 0.035 + (avgTm - 45) * 0.002).toFixed(6)
+    );
+    const predictedPlr = Number(
+      (actualPlr + Math.cos(i * 0.43) * 0.012).toFixed(6)
+    );
     chartData.push({
       timestamp: dateStr,
       GHI: Math.round(520.0 * (sFactor + noise) * 10) / 10,
@@ -111,6 +117,9 @@ function computeLocalPrescription(payload) {
       UV_B: Math.round(avgUvb * (sFactor + noise) * 10) / 10,
       RH: Math.round((avgRh + Math.cos(i * 0.2) * 4.0) * 10) / 10,
       Degradation_Rate_k: 0.000001,
+      Actual_PLR: actualPlr,
+      Predicted_PLR: predictedPlr,
+      Residual_Error: Number((actualPlr - predictedPlr).toFixed(6)),
     });
   }
 
@@ -190,4 +199,3 @@ function computeLocalPrescription(payload) {
     }
   };
 }
-

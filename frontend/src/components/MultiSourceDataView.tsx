@@ -101,7 +101,7 @@ export function MultiSourceDataView({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 max-w-full">
+          <div className="flex flex-wrap items-center justify-end gap-2 max-w-full">
             {/* Tab Tampilan */}
             <div className="flex items-center rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-xs font-medium dark:border-slate-800 dark:bg-slate-950 overflow-x-auto max-w-full scrollbar-none">
               <button
@@ -113,7 +113,7 @@ export function MultiSourceDataView({
                     : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
                 }`}
               >
-                Bandingkan 3 Tabel
+                Semua Sumber
               </button>
               <button
                 type="button"
@@ -150,18 +150,20 @@ export function MultiSourceDataView({
               </button>
             </div>
 
-            {/* Tombol Ambil Semua Sekaligus */}
-            <button
-              type="button"
-              onClick={onFetchAll}
-              disabled={isFetchingAll}
-              className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 shadow-sm transition-all hover:bg-amber-400 active:scale-95 disabled:opacity-50"
-              title="Ambil data dari NASA POWER, Open-Meteo, dan BMKG secara paralel"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${isFetchingAll ? "animate-spin" : ""}`} />
-              <span>Ambil Semua Data</span>
-            </button>
           </div>
+        </div>
+        {/* Tombol utama dipusatkan agar mudah ditemukan pada semua breakpoint. */}
+        <div className="mt-3 flex w-full justify-center border-t border-slate-100 pt-3 dark:border-slate-800">
+          <button
+            type="button"
+            onClick={onFetchAll}
+            disabled={isFetchingAll}
+            className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 shadow-sm transition-all hover:bg-amber-400 active:scale-95 disabled:opacity-50"
+            title="Ambil data dari NASA POWER, Open-Meteo, dan BMKG secara paralel"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${isFetchingAll ? "animate-spin" : ""}`} />
+            <span>Ambil Semua Data</span>
+          </button>
         </div>
       </div>
 

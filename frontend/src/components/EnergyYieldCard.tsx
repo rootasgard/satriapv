@@ -134,7 +134,7 @@ export function EnergyYieldCard({ data, startDate, endDate, locationName }: Ener
           </div>
           <div>
             <h3 className="text-xs sm:text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              Proyeksi Output Energi (Energy Yield)
+              Distribusi Energi
             </h3>
             <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400">
               Model Faiman &amp; koreksi fototermal SHJ (Kivambe et al., 2025).
