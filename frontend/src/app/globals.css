@@ -63,6 +63,48 @@ html, body {
   color: var(--text-muted);
 }
 
+@media (min-width: 1024px) {
+  .app-header {
+    background:
+      linear-gradient(90deg, rgba(245, 158, 11, 0.06), transparent 28%),
+      var(--card-bg);
+  }
+
+  .desktop-header-grid {
+    min-height: 3.5rem;
+  }
+
+  .desktop-workspace-grid {
+    grid-template-columns: minmax(16rem, 18rem) minmax(0, 1fr);
+    align-items: start;
+    gap: 1.5rem;
+  }
+
+  .desktop-workspace-grid.desktop-workspace-rail {
+    grid-template-columns: 4rem minmax(0, 1fr);
+  }
+
+  .desktop-workflow-column {
+    min-width: 0;
+    grid-column: auto !important;
+  }
+
+  .desktop-analysis-column {
+    min-width: 0;
+    gap: 1.25rem;
+    grid-column: auto !important;
+  }
+
+  .desktop-location-banner {
+    border-radius: 0.75rem;
+    box-shadow: var(--panel-shadow);
+  }
+
+  .desktop-workspace-grid .leaflet-container {
+    border-radius: 0.5rem;
+  }
+}
+
 .skip-link {
   position: fixed;
   left: 1rem;
@@ -86,13 +128,40 @@ html, body {
 
 @media (max-width: 639px) {
   .app-main {
-    padding-top: 0.75rem;
+    padding: 0.75rem 0.75rem calc(6.75rem + env(safe-area-inset-bottom));
+  }
+
+  .app-header {
+    padding: 0.625rem 0.75rem;
+  }
+
+  .mobile-theme-toggle {
+    gap: 0.125rem;
+  }
+
+  .mobile-theme-toggle button {
+    min-width: 2.5rem;
+    padding-inline: 0.625rem;
+  }
+
+  .mobile-context-strip {
+    min-height: 2.25rem;
   }
 }
 
 @media (max-width: 1023px) {
   .app-main {
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+
+  .mobile-bottom-nav {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@media (max-width: 639px) {
+  .app-main {
+    padding-bottom: calc(6.75rem + env(safe-area-inset-bottom));
   }
 }
 

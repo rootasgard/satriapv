@@ -667,10 +667,10 @@ export default function HomePage() {
       </a>
       {/* Aeronautical Header & Utility Bar */}
       <header className="app-header sticky top-0 z-40 px-3 py-2.5 sm:px-6 lg:px-8">
-        <div className="flex min-h-10 items-center justify-between gap-3 max-w-[1600px] mx-auto">
+        <div className="desktop-header-grid flex min-h-10 items-center justify-between gap-3 max-w-[1600px] mx-auto">
           {/* Branding Kiri */}
-          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-            <div className="relative flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-amber-500/40 bg-white p-0.5 dark:border-amber-500/30 dark:bg-slate-900">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-amber-500/40 bg-white p-0.5 dark:border-amber-500/30 dark:bg-slate-900 sm:h-10 sm:w-10">
               <Image
                 src={`${basePath}/logo.png`}
                 alt="Logo SATRIA-PV"
@@ -686,32 +686,18 @@ export default function HomePage() {
                 <span className="font-mono text-xs sm:text-sm font-black tracking-wider text-amber-600 dark:text-amber-400">
                   SATRIA-PV
                 </span>
-                <span className="rounded bg-amber-500/10 px-1.5 py-0.2 font-mono text-[9px] font-bold text-amber-700 dark:text-amber-300 border border-amber-500/20">
+                <span className="hidden rounded border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.2 font-mono text-[9px] font-bold text-amber-700 dark:text-amber-300 sm:inline">
                   ESDM 296K
                 </span>
               </div>
               <h1 className="text-[10px] sm:text-xs font-medium text-slate-600 dark:text-slate-400 truncate">
-                Preskripsi Sel Surya SHJ &amp; Hilirisasi Silika
+                Universitas Padjadjaran - Pusat Studi Energi Terbarukan
               </h1>
             </div>
           </div>
 
-          <div className="hidden min-w-0 items-center gap-3 border-l border-slate-200 pl-4 text-xs dark:border-slate-800 lg:flex">
-            <div className="min-w-0">
-              <span className="block text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
-                Titik aktif
-              </span>
-              <span className="block max-w-[260px] truncate font-medium text-slate-800 dark:text-slate-200">
-                {selectedName}
-              </span>
-            </div>
-            <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
-              {selectedLat.toFixed(3)}°, {selectedLon.toFixed(3)}°
-            </span>
-          </div>
-
           {/* Area Kanan: Engine Status & Theme Toggle */}
-          <div className="flex items-center gap-1.5 sm:gap-2 text-xs shrink-0">
+          <div className="flex shrink-0 items-center gap-1.5 text-xs sm:gap-2">
             <div
               title={
                 engineMode === "fastapi"
@@ -737,8 +723,21 @@ export default function HomePage() {
               </span>
             </div>
 
-            <ThemeToggle />
+            <ThemeToggle className="mobile-theme-toggle" />
           </div>
+        </div>
+        <div className="mobile-context-strip mt-2 flex items-center justify-between gap-2 border-t border-slate-200 pt-2 dark:border-slate-800 lg:hidden">
+          <div className="min-w-0">
+            <span className="block text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+              Titik aktif
+            </span>
+            <span className="block truncate text-[11px] font-semibold text-slate-800 dark:text-slate-200">
+              {selectedName}
+            </span>
+          </div>
+          <span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 font-mono text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            {selectedLat.toFixed(2)}°, {selectedLon.toFixed(2)}°
+          </span>
         </div>
       </header>
 
@@ -754,11 +753,11 @@ export default function HomePage() {
           </div>
         )}
 
-        <section className="grid grid-cols-1 items-start gap-2.5 sm:gap-4 lg:grid-cols-12 lg:gap-5">
+        <section className={`desktop-workspace-grid grid grid-cols-1 items-start gap-2.5 sm:gap-4 lg:grid-cols-12 lg:gap-5 ${isSidebarOpen ? "desktop-workspace-open" : "desktop-workspace-rail"}`}>
           {/* Kolom Kiri: Sidebar Workflow 5 Tahap (Sticky saat halaman di-scroll) */}
           <div
             className={`${isSidebarOpen ? "lg:col-span-3 xl:col-span-3" : "lg:col-span-1"
-              } lg:sticky lg:top-16 lg:self-start lg:z-30 transition-all duration-200 w-full`}
+              } desktop-workflow-column lg:sticky lg:top-16 lg:self-start lg:z-30 transition-all duration-200 w-full`}
           >
             <AnalysisSidebar
               activeMenu={activeMenu}
@@ -777,10 +776,10 @@ export default function HomePage() {
           </div>
 
           {/* Kolom Kanan: Kanvas Geospasial & Panel Keputusan */}
-          <div className={`${isSidebarOpen ? "lg:col-span-9 xl:col-span-9" : "lg:col-span-11"} min-w-0 flex flex-col gap-2.5 sm:gap-4 w-full`}>
+          <div className={`${isSidebarOpen ? "lg:col-span-9 xl:col-span-9" : "lg:col-span-11"} desktop-analysis-column min-w-0 flex flex-col gap-2.5 sm:gap-4 w-full`}>
             {activeMenu === "location" && (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white p-3 sm:p-4 shadow-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900 dark:shadow-xl">
+                <div className="desktop-location-banner flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white p-3 sm:p-4 shadow-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900 dark:shadow-xl">
                   <div>
                     <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
                       <Compass className="h-4 w-4 text-amber-500 shrink-0" />
@@ -1051,7 +1050,7 @@ export default function HomePage() {
             <span className="font-bold text-slate-900 dark:text-slate-100">SATRIA-PV</span>
             <span className="text-slate-300 dark:text-slate-700">•</span>
             <span className="text-[10px] text-slate-500 dark:text-slate-400">
-              SPK AI Sel Surya SHJ Tropis
+              Site-Adaptive Tropical Resilient Intelligent Architecture for Photovoltaics
             </span>
           </div>
           <div className="flex items-center gap-1.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">

@@ -131,7 +131,7 @@ export function AnalysisSidebar({
           className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-2 pt-2 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95"
           aria-label="Navigasi Alur Kerja"
         >
-          <div className="mx-auto flex max-w-lg items-stretch justify-between gap-1">
+          <div className="mx-auto flex max-w-lg items-stretch justify-between gap-1.5">
             {menuItems.map(({ id, shortLabel, icon: Icon, badge }) => {
               const isActive = activeMenu === id;
               const isDone = Boolean(stepStatus[id]);
@@ -160,7 +160,7 @@ export function AnalysisSidebar({
                         : "text-slate-400"
                     }`}
                   />
-                  <span className="max-w-full truncate">{shortLabel.replace(/^\d+\.\s*/, "")}</span>
+                  <span className="max-w-full truncate leading-none">{shortLabel.replace(/^\d+\.\s*/, "")}</span>
                   {isDone && !isActive && (
                     <span className="absolute right-1/4 top-1.5 h-1.5 w-1.5 rounded-full bg-emerald-500" />
                   )}
@@ -192,7 +192,7 @@ export function AnalysisSidebar({
           {isOpen && (
             <div className="flex flex-col min-w-0">
               <div className="flex items-center gap-2">
-                <span className="flex h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
+                <span className="flex h-2 w-2 rounded-full bg-amber-500" />
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-100">
                   Alur Rekayasa
                 </span>
