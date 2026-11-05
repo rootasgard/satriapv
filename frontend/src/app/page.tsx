@@ -666,11 +666,11 @@ export default function HomePage() {
         Lewati ke ruang kerja
       </a>
       {/* Aeronautical Header & Utility Bar */}
-      <header className="app-header sticky top-0 z-40 px-3 py-2.5 sm:px-6 lg:px-8">
-        <div className="desktop-header-grid flex min-h-10 items-center justify-between gap-3 max-w-[1600px] mx-auto">
+      <header className="app-header sticky top-0 z-40 px-3 py-1.5 sm:px-6 lg:px-8">
+        <div className="desktop-header-grid flex min-h-9 items-center justify-between gap-3 max-w-[1600px] mx-auto">
           {/* Branding Kiri */}
           <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-amber-500/40 bg-white p-0.5 dark:border-amber-500/30 dark:bg-slate-900 sm:h-10 sm:w-10">
+            <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-amber-500/40 bg-white p-0.5 dark:border-amber-500/30 dark:bg-slate-900 sm:h-9 sm:w-9">
               <Image
                 src={`${basePath}/logo.png`}
                 alt="Logo SATRIA-PV"
@@ -726,7 +726,7 @@ export default function HomePage() {
             <ThemeToggle className="mobile-theme-toggle" />
           </div>
         </div>
-        <div className="mobile-context-strip mt-2 flex items-center justify-between gap-2 border-t border-slate-200 pt-2 dark:border-slate-800 lg:hidden">
+        <div className="mobile-context-strip mt-1 flex items-center justify-between gap-2 border-t border-slate-200 pt-1 dark:border-slate-800 lg:hidden">
           <div className="min-w-0">
             <span className="block text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
               Titik aktif
