@@ -1,58 +1,47 @@
 "use client";
 
 import React from "react";
-import { Sun, Moon, Laptop } from "lucide-react";
+import { Sun, Moon } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
 
 export function ThemeToggle({ className = "" }: { className?: string }) {
-  const { theme, resolvedTheme, toggleTheme, setTheme } = useTheme();
+  const { resolvedTheme, toggleTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
 
   return (
-    <div className={`inline-flex items-center rounded-lg border border-slate-200/80 bg-slate-100/90 p-0.5 text-xs font-medium dark:border-slate-800/80 dark:bg-slate-900/90 ${className}`}>
-      <button
-        type="button"
-        onClick={() => setTheme("light")}
-        aria-label="Mode Terang"
-        title="Aktifkan Mode Terang"
-        className={`flex min-h-10 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs transition-all duration-150 active:scale-95 ${
-          theme === "light"
-            ? "bg-white text-amber-600 shadow-sm font-semibold dark:bg-slate-800 dark:text-amber-400"
-            : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
-        }`}
-      >
-        <Sun className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">Terang</span>
-      </button>
+    <button
+      type="button"
+      onClick={toggleTheme}
+      aria-label={isDark ? "Aktifkan Mode Terang" : "Aktifkan Mode Gelap"}
+      title={isDark ? "Mode Terang" : "Mode Gelap"}
+      className={`group relative inline-flex h-7 w-13 shrink-0 cursor-pointer items-center rounded-full border-2 transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 active:scale-95 ${
+        isDark
+          ? "border-slate-700 bg-slate-800"
+          : "border-amber-300 bg-amber-400"
+      } ${className}`}
+    >
+      {/* Trek ikon — Sun kiri, Moon kanan */}
+      <span className="pointer-events-none absolute inset-0 flex items-center justify-between px-1.5">
+        <Sun
+          className={`h-3.5 w-3.5 transition-opacity duration-300 ${
+            isDark ? "opacity-30 text-slate-500" : "opacity-100 text-amber-700"
+          }`}
+        />
+        <Moon
+          className={`h-3.5 w-3.5 transition-opacity duration-300 ${
+            isDark ? "opacity-100 text-slate-300" : "opacity-30 text-amber-600"
+          }`}
+        />
+      </span>
 
-      <button
-        type="button"
-        onClick={() => setTheme("dark")}
-        aria-label="Mode Gelap"
-        title="Aktifkan Mode Gelap"
-        className={`flex min-h-10 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs transition-all duration-150 active:scale-95 ${
-          theme === "dark"
-            ? "bg-slate-800 text-amber-400 shadow-sm font-semibold dark:bg-slate-950 dark:text-amber-400"
-            : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+      {/* Thumb yang bergeser */}
+      <span
+        className={`pointer-events-none relative z-10 inline-block h-5 w-5 rounded-full shadow-md ring-0 transition-transform duration-300 ${
+          isDark
+            ? "translate-x-6 bg-slate-200"
+            : "translate-x-0 bg-white"
         }`}
-      >
-        <Moon className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">Gelap</span>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => setTheme("system")}
-        aria-label="Ikuti Sistem"
-        title="Ikuti Pengaturan Sistem"
-        className={`flex min-h-10 items-center gap-1.5 rounded-md px-2 py-1.5 text-xs transition-all duration-150 active:scale-95 ${
-          theme === "system"
-            ? "bg-white text-slate-900 shadow-sm font-semibold dark:bg-slate-800 dark:text-slate-100"
-            : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
-        }`}
-      >
-        <Laptop className="h-3.5 w-3.5" />
-        <span className="sr-only">Sistem</span>
-      </button>
-    </div>
+      />
+    </button>
   );
 }
