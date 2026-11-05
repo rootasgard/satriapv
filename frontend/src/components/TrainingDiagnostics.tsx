@@ -111,13 +111,25 @@ export function TrainingDiagnostics({ data }: TrainingDiagnosticsProps) {
           {validationData.length ? (
             <div className="mt-3 h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={validationData} margin={{ top: 8, right: 12, left: -18, bottom: 4 }}>
+                <LineChart data={validationData} margin={{ top: 8, right: 12, left: 8, bottom: 4 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
                   <XAxis dataKey="timestamp" tick={{ fontSize: 9 }} stroke={axisStroke} />
-                  <YAxis tick={{ fontSize: 9 }} stroke={axisStroke} />
-                  <Tooltip contentStyle={tooltipStyle} />
-                  <Line type="monotone" dataKey="Actual_PLR" name="Actual" stroke="#0ea5e9" strokeWidth={2} dot={false} />
-                  <Line type="monotone" dataKey="Predicted_PLR" name="Predicted" stroke="#f59e0b" strokeWidth={2} dot={false} />
+                  <YAxis
+                    tick={{ fontSize: 9 }}
+                    stroke={axisStroke}
+                    domain={[0, (dataMax: number) => Number((dataMax * 1.25).toFixed(2))]}
+                    tickFormatter={(v: number) => v.toFixed(2)}
+                    label={{ value: "%/yr", angle: -90, position: "insideLeft", offset: -2, style: { fontSize: 9, fill: axisStroke } }}
+                  />
+                  <Tooltip
+                    contentStyle={tooltipStyle}
+                    formatter={(value: unknown, name?: string | number) => [
+                      `${Number(value ?? 0).toFixed(4)} %/yr`,
+                      name === "Actual_PLR" ? "PLR Aktual" : "PLR Prediksi",
+                    ]}
+                  />
+                  <Line type="monotone" dataKey="Actual_PLR" name="Actual_PLR" stroke="#0ea5e9" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="Predicted_PLR" name="Predicted_PLR" stroke="#f59e0b" strokeWidth={2} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
