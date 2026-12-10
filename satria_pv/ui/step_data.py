@@ -1,4 +1,4 @@
-"""Step 2: Multi-source spatial telemetry fetcher (Open-Meteo, NASA POWER, BMKG)."""
+﻿"""Step 2: Multi-source spatial telemetry fetcher (Open-Meteo, NASA POWER, BMKG)."""
 
 from datetime import date
 import pandas as pd
@@ -74,7 +74,7 @@ def _render_source_table(data: dict, filename_prefix: str) -> None:
 
     df = pd.DataFrame(rows)
     st.caption(
-        f"Sumber: {data.get('source')} · Resolusi: {data.get('temporal_resolution')} · {len(df)} baris"
+        f"Sumber: {data.get('source')} Â· Resolusi: {data.get('temporal_resolution')} Â· {len(df)} baris"
     )
     if data.get("note"):
         st.info(data["note"])
@@ -88,7 +88,7 @@ def _render_source_table(data: dict, filename_prefix: str) -> None:
             file_name=f"{filename_prefix}_data.csv",
             mime="text/csv",
             key=f"dl_csv_{filename_prefix}",
-            use_container_width=True,
+            width="stretch",
         )
     with filter_col:
         query = st.text_input(
@@ -102,7 +102,7 @@ def _render_source_table(data: dict, filename_prefix: str) -> None:
         mask = df.astype(str).apply(lambda col: col.str.contains(query, case=False, na=False)).any(axis=1)
         df = df[mask]
 
-    st.dataframe(df, use_container_width=True, height=280)
+    st.dataframe(df, width="stretch", height=280)
 
 
 def render_data_step() -> None:
@@ -151,9 +151,12 @@ def render_data_step() -> None:
         with c4:
             st.write("")
             st.write("")
-            if st.button("Ambil Open-Meteo", key="btn_fetch_om", use_container_width=True):
-                with st.spinner("Mengambil data Open-Meteo..."):
-                    _fetch_open_meteo()
+            if st.button("Ambil Open-Meteo", key="btn_fetch_om", width="stretch"):
+                if st.session_state.open_meteo_start > st.session_state.open_meteo_end:
+                    st.session_state.open_meteo_error = "Tanggal mulai harus lebih awal atau sama dengan tanggal akhir."
+                else:
+                    with st.spinner("Mengambil data Open-Meteo..."):
+                        _fetch_open_meteo()
 
         if st.session_state.open_meteo_error:
             st.error(st.session_state.open_meteo_error)
@@ -187,9 +190,12 @@ def render_data_step() -> None:
         with c4:
             st.write("")
             st.write("")
-            if st.button("Ambil NASA POWER", key="btn_fetch_nasa", use_container_width=True):
-                with st.spinner("Mengambil data NASA POWER..."):
-                    _fetch_nasa_power()
+            if st.button("Ambil NASA POWER", key="btn_fetch_nasa", width="stretch"):
+                if st.session_state.nasa_start > st.session_state.nasa_end:
+                    st.session_state.nasa_error = "Tanggal mulai harus lebih awal atau sama dengan tanggal akhir."
+                else:
+                    with st.spinner("Mengambil data NASA POWER..."):
+                        _fetch_nasa_power()
 
         if st.session_state.nasa_error:
             st.error(st.session_state.nasa_error)
@@ -202,7 +208,7 @@ def render_data_step() -> None:
         )
         loc_col1, loc_col2 = st.columns([1, 3])
         with loc_col1:
-            if st.button("Cari desa/kecamatan terdekat", use_container_width=True):
+            if st.button("Cari desa/kecamatan terdekat", width="stretch"):
                 with st.spinner("Memuat indeks ADM4 BMKG..."):
                     try:
                         loc_payload = get_bmkg_locations(
@@ -261,7 +267,7 @@ def render_data_step() -> None:
                 with btn_col:
                     st.write("")
                     st.write("")
-                    if st.button("Ambil BMKG", key="btn_fetch_bmkg", use_container_width=True):
+                    if st.button("Ambil BMKG", key="btn_fetch_bmkg", width="stretch"):
                         with st.spinner("Mengambil prakiraan BMKG..."):
                             _fetch_bmkg()
             else:

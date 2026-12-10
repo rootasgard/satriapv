@@ -1,4 +1,4 @@
-"""Workflow sidebar navigation and per-step configuration controls."""
+﻿"""Workflow sidebar navigation and per-step configuration controls."""
 
 from typing import Callable
 import streamlit as st
@@ -85,11 +85,11 @@ def render_sidebar(on_trigger_training: Callable[[], None]) -> str:
             st.markdown("#### Parameter telemetri spasial")
             col_a, col_b = st.columns(2)
             with col_a:
-                if st.button("Pilih semua", use_container_width=True):
+                if st.button("Pilih semua", width="stretch"):
                     st.session_state.selected_params = ["GHI", "UV_B", "Ta", "RH", "wind_speed"]
                     st.rerun()
             with col_b:
-                if st.button("Default (3)", use_container_width=True):
+                if st.button("Default (3)", width="stretch"):
                     st.session_state.selected_params = ["GHI", "Ta", "RH"]
                     st.rerun()
 
@@ -150,10 +150,10 @@ def render_sidebar(on_trigger_training: Callable[[], None]) -> str:
             with st.expander("Parameter Faiman dan Arrhenius", expanded=False):
                 pp = st.session_state.physics_params
                 pp["faiman_u0"] = st.number_input(
-                    "Faiman U0 (W/m²K)", min_value=5.0, max_value=80.0, value=float(pp["faiman_u0"]), step=0.5
+                    "Faiman U0 (W/mÂ²K)", min_value=5.0, max_value=80.0, value=float(pp["faiman_u0"]), step=0.5
                 )
                 pp["faiman_u1"] = st.number_input(
-                    "Faiman U1 (W·s/m³K)", min_value=0.5, max_value=25.0, value=float(pp["faiman_u1"]), step=0.2
+                    "Faiman U1 (WÂ·s/mÂ³K)", min_value=0.5, max_value=25.0, value=float(pp["faiman_u1"]), step=0.2
                 )
                 pp["activation_energy_ev"] = st.number_input(
                     "Energi aktivasi Ea (eV)", min_value=0.1, max_value=1.5, value=float(pp["activation_energy_ev"]), step=0.05
@@ -171,7 +171,7 @@ def render_sidebar(on_trigger_training: Callable[[], None]) -> str:
                     options=src_opts,
                     index=src_opts.index(curr_src) if curr_src in src_opts else 0,
                 )
-                if st.button("Reset default literatur", use_container_width=True):
+                if st.button("Reset default literatur", width="stretch"):
                     st.session_state.physics_params = {
                         "faiman_u0": 25.0,
                         "faiman_u1": 6.84,
@@ -183,7 +183,10 @@ def render_sidebar(on_trigger_training: Callable[[], None]) -> str:
                     }
                     st.rerun()
 
-            if st.button("Latih model", type="primary", use_container_width=True):
+            train_btn_label = (
+                "Latih ulang model" if st.session_state.analysis_result else "Latih model ensemble"
+            )
+            if st.button(train_btn_label, type="primary", width="stretch"):
                 on_trigger_training()
 
         elif selected_step == "prescriptive":
@@ -199,17 +202,17 @@ def render_sidebar(on_trigger_training: Callable[[], None]) -> str:
                 index=list(view_options.keys()).index(st.session_state.prescriptive_view),
                 format_func=lambda k: view_options[k],
             )
-            if st.button("Perbarui preskripsi", use_container_width=True):
+            if st.button("Perbarui preskripsi", width="stretch"):
                 on_trigger_training()
 
         st.divider()
         nav_col1, nav_col2 = st.columns(2)
         with nav_col1:
-            if current_idx > 0 and st.button("← Sebelumnya", use_container_width=True):
+            if current_idx > 0 and st.button("â† Sebelumnya", width="stretch"):
                 st.session_state.active_menu = step_ids[current_idx - 1]
                 st.rerun()
         with nav_col2:
-            if current_idx < len(step_ids) - 1 and st.button("Berikutnya →", use_container_width=True):
+            if current_idx < len(step_ids) - 1 and st.button("Berikutnya â†’", width="stretch"):
                 st.session_state.active_menu = step_ids[current_idx + 1]
                 st.rerun()
 

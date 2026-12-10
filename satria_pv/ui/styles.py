@@ -4,6 +4,7 @@ import base64
 from pathlib import Path
 import sys
 from typing import Dict
+import plotly.graph_objects as go
 import streamlit as st
 
 ASSETS_DIR = Path(__file__).resolve().parents[2] / "assets"
@@ -77,15 +78,52 @@ WORKFLOW_STEPS = [
 ]
 
 
+def apply_chart_theme(fig: go.Figure, title: str = "", height: int = 350) -> go.Figure:
+    """Apply consistent surface-integrated styling and tabular numerals to Plotly figures."""
+    fig.update_layout(
+        title=dict(text=title, font=dict(size=14)) if title else None,
+        height=height,
+        template="plotly_dark",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(15, 23, 42, 0.35)",
+        font=dict(size=12),
+        hovermode="x unified" if not fig.layout.hovermode else fig.layout.hovermode,
+        margin=dict(l=24, r=20, t=46 if title else 28, b=30),
+    )
+    fig.update_xaxes(gridcolor="rgba(148, 163, 184, 0.14)", zerolinecolor="rgba(148, 163, 184, 0.2)")
+    fig.update_yaxes(gridcolor="rgba(148, 163, 184, 0.14)", zerolinecolor="rgba(148, 163, 184, 0.2)")
+    return fig
+
+
 def inject_custom_css() -> None:
-    """Inject clean Pythonic scientific CSS for Streamlit."""
+    """Inject coherent shape scale, tabular numerals, focus rings, and theme-safe surfaces."""
     st.markdown(
         """
         <style>
         .block-container {
-            padding-top: 1rem;
-            padding-bottom: 2rem;
-            max-width: 1480px;
+            padding-top: 1.15rem;
+            padding-bottom: 2.25rem;
+            max-width: 1460px;
+        }
+        h2, h3, h4 {
+            margin-top: 1.25rem;
+            margin-bottom: 0.45rem;
+            letter-spacing: -0.01em;
+        }
+        p, li {
+            line-height: 1.55;
+        }
+        [data-testid="stMetricValue"],
+        [data-testid="stDataFrame"],
+        .satria-meta {
+            font-variant-numeric: tabular-nums;
+        }
+        button:focus-visible,
+        input:focus-visible,
+        select:focus-visible,
+        [role="radiogroup"] label:focus-visible {
+            outline: 2px solid #3776AB !important;
+            outline-offset: 2px !important;
         }
         .satria-header {
             display: flex;
@@ -94,7 +132,7 @@ def inject_custom_css() -> None:
             justify-content: space-between;
             gap: 0.75rem;
             padding: 0.85rem 1.15rem;
-            border-radius: 0.65rem;
+            border-radius: 10px;
             border: 1px solid rgba(55, 118, 171, 0.45);
             background-color: #131c31;
             color: #f8fafc;
@@ -109,14 +147,14 @@ def inject_custom_css() -> None:
             width: 40px;
             height: 40px;
             object-fit: contain;
-            border-radius: 0.45rem;
+            border-radius: 6px;
             background: #ffffff;
             padding: 2px;
             border: 1px solid rgba(255, 212, 59, 0.5);
         }
         .satria-title {
             font-weight: 800;
-            letter-spacing: 0.03em;
+            letter-spacing: 0.02em;
             color: #FFD43B;
             font-size: 1.05rem;
             margin: 0;
@@ -130,28 +168,33 @@ def inject_custom_css() -> None:
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 0.65rem;
+            gap: 0.5rem;
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-size: 0.76rem;
             color: #e2e8f0;
         }
         .satria-meta-item {
             padding: 0.25rem 0.6rem;
-            border-radius: 0.4rem;
+            border-radius: 6px;
             border: 1px solid rgba(55, 118, 171, 0.45);
             background-color: #0b1120;
+            color: #e2e8f0;
         }
         .satria-card {
             padding: 1rem 1.15rem;
-            border-radius: 0.65rem;
+            border-radius: 10px;
             border: 1px solid rgba(55, 118, 171, 0.35);
-            background-color: #131c31;
+            background-color: var(--secondary-background-color, #131c31);
+            color: var(--text-color, #f8fafc);
             margin-bottom: 0.75rem;
         }
         .satria-card h4 {
             margin: 0 0 0.45rem 0;
             font-size: 0.95rem;
-            color: #f8fafc;
+            color: var(--text-color, #f8fafc);
+        }
+        .satria-card p, .satria-card li {
+            color: var(--text-color, #e2e8f0);
         }
         .satria-card-label {
             font-size: 0.76rem;

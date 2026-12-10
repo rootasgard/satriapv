@@ -1,4 +1,4 @@
-"""Step 1: Interactive geospatial location picker with Folium, silica hubs, and Nominatim search."""
+﻿"""Step 1: Interactive geospatial location picker with Folium, silica hubs, and Nominatim search."""
 
 import folium
 import streamlit as st
@@ -27,7 +27,7 @@ def render_location_step() -> None:
     preset_items = list(INDONESIAN_REGIONS.items())[:5]
     for col, (key, meta) in zip(preset_cols, preset_items):
         with col:
-            if st.button(key, key=f"preset_{key}", use_container_width=True):
+            if st.button(key, key=f"preset_{key}", width="stretch"):
                 _set_coordinate(meta["latitude"], meta["longitude"], meta["region_name"])
                 st.rerun()
 
@@ -38,7 +38,7 @@ def render_location_step() -> None:
                 if st.button(
                     f"{key}: {meta['silica_region'][:30]}",
                     key=f"preset_all_{key}",
-                    use_container_width=True,
+                    width="stretch",
                 ):
                     _set_coordinate(meta["latitude"], meta["longitude"], meta["region_name"])
                     st.rerun()
@@ -54,14 +54,17 @@ def render_location_step() -> None:
                     label_visibility="collapsed",
                 )
             with btn_col:
-                submitted = st.form_submit_button("Cari", use_container_width=True)
-            if submitted and query.strip():
-                try:
-                    st.session_state.place_search_results = search_indonesian_places(query)
-                    if not st.session_state.place_search_results:
-                        st.warning("Lokasi di Indonesia tidak ditemukan. Coba nama kota atau kabupaten lain.")
-                except Exception as exc:
-                    st.error(f"Pencarian lokasi gagal: {exc}")
+                submitted = st.form_submit_button("Cari", width="stretch")
+            if submitted:
+                if not query.strip():
+                    st.warning("Masukkan nama kota, kabupaten, atau provinsi di Indonesia sebelum mencari.")
+                else:
+                    try:
+                        st.session_state.place_search_results = search_indonesian_places(query)
+                        if not st.session_state.place_search_results:
+                            st.warning("Lokasi di Indonesia tidak ditemukan. Coba nama kota atau kabupaten lain.")
+                    except Exception as exc:
+                        st.error(f"Pencarian lokasi gagal: {exc}")
 
     with layer_col:
         basemap = st.radio(
@@ -81,7 +84,7 @@ def render_location_step() -> None:
                     short_name,
                     key=f"search_res_{idx}",
                     help=item["display_name"],
-                    use_container_width=True,
+                    width="stretch",
                 ):
                     _set_coordinate(float(item["lat"]), float(item["lon"]), item["display_name"])
                     st.rerun()
@@ -122,12 +125,12 @@ def render_location_step() -> None:
                 fill=True,
                 fill_color="#f59e0b",
                 fill_opacity=0.2,
-                tooltip=f"Rata-rata GHI: {avg_ghi:.1f} W/m²",
+                tooltip=f"Rata-rata GHI: {avg_ghi:.1f} W/mÂ²",
             ).add_to(fmap)
 
     folium.Marker(
         location=[lat, lon],
-        popup=f"<b>{st.session_state.selected_name}</b><br/>Lat: {lat:.4f}°, Lon: {lon:.4f}°",
+        popup=f"<b>{st.session_state.selected_name}</b><br/>Lat: {lat:.4f}Â°, Lon: {lon:.4f}Â°",
         tooltip=f"Titik aktif: {st.session_state.selected_name}",
         icon=folium.Icon(color="orange", icon="sun", prefix="fa"),
     ).add_to(fmap)
@@ -155,4 +158,4 @@ def render_location_step() -> None:
     with info_col1:
         st.info(f"Lokasi aktif: {st.session_state.selected_name}")
     with info_col2:
-        st.caption("Resolusi grid NASA POWER / ERA5: ~0.5° × 0.5°")
+        st.caption("Resolusi grid NASA POWER / ERA5: ~0.5Â° Ã— 0.5Â°")

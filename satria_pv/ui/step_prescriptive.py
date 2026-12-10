@@ -1,4 +1,4 @@
-"""Step 5: Prescriptive SHJ 3D Layer Visualizer, Table 3.2 TCO Candidates, Power Decay P(t)/P0, Real XAI & SDG Policy."""
+﻿"""Step 5: Prescriptive SHJ 3D Layer Visualizer, Table 3.2 TCO Candidates, Power Decay P(t)/P0, Real XAI & SDG Policy."""
 
 from datetime import datetime, timezone
 import json
@@ -6,6 +6,8 @@ from typing import Any, Dict, List
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+
+from satria_pv.ui.styles import apply_chart_theme
 
 
 def _add_box_mesh(
@@ -62,7 +64,7 @@ def _build_shj_layers(recipe: Dict[str, Any]) -> List[Dict[str, Any]]:
             "id": "ag_front",
             "name": "Ag Front Contact Grid",
             "material": "Silver (Screen-printed Micro-fingers)",
-            "actual_thickness": "15 µm",
+            "actual_thickness": "15 Âµm",
             "visual_thickness": 0.14,
             "color": "#e2e8f0",
             "opacity": 0.95,
@@ -128,7 +130,7 @@ def _build_shj_layers(recipe: Dict[str, Any]) -> List[Dict[str, Any]]:
             "id": "wafer_substrate",
             "name": "n-Type c-Si Wafer Substrate",
             "material": "Monocrystalline Silicon (M2/M10 Wafer)",
-            "actual_thickness": "140 µm",
+            "actual_thickness": "140 Âµm",
             "visual_thickness": 0.72,
             "color": "#475569",
             "opacity": 1.0,
@@ -172,7 +174,7 @@ def _build_shj_layers(recipe: Dict[str, Any]) -> List[Dict[str, Any]]:
             "id": "ag_rear",
             "name": "Rear Contact Metallization",
             "material": "Silver Rear Pad",
-            "actual_thickness": "15 µm",
+            "actual_thickness": "15 Âµm",
             "visual_thickness": 0.12,
             "color": "#cbd5e1",
             "opacity": 0.95,
@@ -254,7 +256,7 @@ def _render_shj_3d_view(recipe: Dict[str, Any], tco_comparison: Dict[str, Any]) 
 
     view_col, info_col = st.columns([1.8, 1])
     with view_col:
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
     with info_col:
         chosen = next(l for l in layers if l["id"] == selected_id)
         st.markdown(
@@ -287,7 +289,7 @@ def _render_shj_3d_view(recipe: Dict[str, Any], tco_comparison: Dict[str, Any]) 
                     "recommended": "Terpilih",
                 }
             ),
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 
@@ -302,7 +304,7 @@ def _render_shj_3d_view(recipe: Dict[str, Any], tco_comparison: Dict[str, Any]) 
                     "limitation": "Batasan metodologis",
                 }
             ),
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 
@@ -317,7 +319,7 @@ def _render_energy_yield(energy: Dict[str, Any], decay: Dict[str, Any], region_n
         "Satuan energi",
         options=["m2", "kwp"],
         horizontal=True,
-        format_func=lambda u: "kWh / m² (Luas modul)" if u == "m2" else "kWh / kWp (Specific yield)",
+        format_func=lambda u: "kWh / mÂ² (Luas modul)" if u == "m2" else "kWh / kWp (Specific yield)",
     )
 
     if unit_mode == "kwp":
@@ -329,7 +331,7 @@ def _render_energy_yield(energy: Dict[str, Any], decay: Dict[str, Any], region_n
         val_adapted = energy.get("total_energy_yield_kwh_m2", energy.get("annual_energy_yield_kwh_m2", 0))
         val_base = energy.get("baseline_unadapted_yield_kwh_m2", 0)
         val_saved = energy.get("saved_energy_via_prescription_kwh_m2", 0)
-        unit_label = "kWh/m²"
+        unit_label = "kWh/mÂ²"
 
     e1, e2, e3, e4, e5 = st.columns(5)
     e1.metric("Yield SHJ preskripsi", f"{val_adapted} {unit_label}")
@@ -365,15 +367,13 @@ def _render_energy_yield(energy: Dict[str, Any], decay: Dict[str, Any], region_n
             )
         ]
     )
+    apply_chart_theme(fig, height=340)
     fig.update_layout(
         title=f"Proyeksi produksi energi bulanan ({unit_label}) selama {energy.get('period_days', 365)} hari",
         xaxis_title="Bulan",
         yaxis_title=unit_label,
-        height=340,
-        template="plotly_dark",
-        margin=dict(l=25, r=20, t=45, b=30),
     )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     if decay and decay.get("years"):
         st.divider()
@@ -402,16 +402,13 @@ def _render_energy_yield(energy: Dict[str, Any], decay: Dict[str, Any], region_n
                 line=dict(color="#ef4444", width=2.2, dash="dash"),
             )
         )
+        apply_chart_theme(fig_decay, height=340)
         fig_decay.update_layout(
             title="Bagaimana daya keluaran relatif P(t)/P0 bertahan selama 25 tahun operasi?",
             xaxis_title="Tahun operasi",
             yaxis_title="Rasio daya ternormalisasi P(t)/P0 (%)",
-            height=340,
-            template="plotly_dark",
-            hovermode="x unified",
-            margin=dict(l=25, r=20, t=45, b=30),
         )
-        st.plotly_chart(fig_decay, use_container_width=True)
+        st.plotly_chart(fig_decay, width="stretch")
 
     st.caption(f"Referensi: {energy.get('reference_citation', 'Kivambe et al. (2025) & Faiman Thermal Model')}")
 
@@ -419,7 +416,7 @@ def _render_energy_yield(energy: Dict[str, Any], decay: Dict[str, Any], region_n
 def _render_xai_and_policy(xai: Dict[str, Any], policy: Dict[str, Any], region_name: str) -> None:
     st.markdown("### Explainable AI (SHAP dan LIME): Triangulasi termodinamika")
     st.caption(
-        f"Sampel holdout lokal yang dijelaskan: {xai.get('explained_holdout_timestamp', '-')} · "
+        f"Sampel holdout lokal yang dijelaskan: {xai.get('explained_holdout_timestamp', '-')} Â· "
         f"Metode LIME: {xai.get('lime_method', 'LimeTabularExplainer')}"
     )
     st.success("Triangulasi termodinamika lolos: atribusi fitur model dibandingkan terhadap hukum kinetika Arrhenius dan model Faiman.")
@@ -440,14 +437,12 @@ def _render_xai_and_policy(xai: Dict[str, Any], policy: Dict[str, Any], region_n
                     )
                 ]
             )
+            apply_chart_theme(fig_shap, height=340)
             fig_shap.update_layout(
                 title="Fitur mana yang paling menentukan prediksi PLR secara global (SHAP)?",
                 xaxis_title="Skor dampak (%)",
-                height=340,
-                template="plotly_dark",
-                margin=dict(l=20, r=20, t=45, b=25),
             )
-            st.plotly_chart(fig_shap, use_container_width=True)
+            st.plotly_chart(fig_shap, width="stretch")
 
     with c_lime:
         lime_rules = xai.get("lime_explanation", [])
@@ -465,14 +460,12 @@ def _render_xai_and_policy(xai: Dict[str, Any], policy: Dict[str, Any], region_n
                     )
                 ]
             )
+            apply_chart_theme(fig_lime, height=340)
             fig_lime.update_layout(
                 title="Bagaimana ambang batas lokal memengaruhi PLR sampel holdout (LIME)?",
                 xaxis_title="Bobot kontribusi lokal PLR",
-                height=340,
-                template="plotly_dark",
-                margin=dict(l=20, r=20, t=45, b=25),
             )
-            st.plotly_chart(fig_lime, use_container_width=True)
+            st.plotly_chart(fig_lime, width="stretch")
 
     local_shap = xai.get("local_shap_sample", {})
     if local_shap and local_shap.get("features"):
@@ -488,7 +481,7 @@ def _render_xai_and_policy(xai: Dict[str, Any], policy: Dict[str, Any], region_n
                 pd.DataFrame(local_shap["features"]).rename(
                     columns={"feature": "Fitur", "raw_value": "Nilai aktual", "shap_value": "Nilai SHAP"}
                 ),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
 
@@ -511,7 +504,7 @@ def _render_xai_and_policy(xai: Dict[str, Any], policy: Dict[str, Any], region_n
             f"""
             <div class="satria-card">
                 <p class="satria-card-label">Sumber alokasi bahan baku silika</p>
-                <p style="font-weight:700; color:#6ee7b7; margin:0.25rem 0 0 0;">{policy.get('silica_supply_source', '')}</p>
+                <p style="font-weight:700; color:#10b981; margin:0.25rem 0 0 0;">{policy.get('silica_supply_source', '')}</p>
             </div>
             """,
             unsafe_allow_html=True,
@@ -531,7 +524,7 @@ def _render_xai_and_policy(xai: Dict[str, Any], policy: Dict[str, Any], region_n
                     f"""
                     <div class="satria-card">
                         <p class="satria-card-label">{item['sdg']}</p>
-                        <p style="font-weight:700; color:#FFD43B; margin:0.2rem 0;">{item['metric']}</p>
+                        <p style="font-weight:700; color:#d97706; margin:0.2rem 0;">{item['metric']}</p>
                         <p style="font-size:0.82rem; margin:0;">{item['contribution']}</p>
                     </div>
                     """,
@@ -568,7 +561,7 @@ def render_prescriptive_step() -> None:
             "Hasil preskriptif belum tersedia karena model belum dilatih. "
             "Jalankan pelatihan model pada Step 4 (Pelatihan model) untuk melihat arsitektur 3D SHJ, proyeksi energi, XAI, dan kebijakan."
         )
-        if st.button("Buka Step 4: Pelatihan model"):
+        if st.button("Lanjut ke Step 4: Pelatihan model"):
             st.session_state.active_menu = "training"
             st.rerun()
         return

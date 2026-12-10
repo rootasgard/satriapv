@@ -61,21 +61,40 @@ def test_streamlit_repeated_dynamic_training_runs():
     at.run()
     assert not at.exception
 
-    # Run 1: click initial train button
-    train_buttons = [b for b in at.button if "Latih model ensemble" in b.label]
-    assert len(train_buttons) == 1
-    train_buttons[0].click()
+    # Run 1: click initial train button (sidebar + main CTA both labeled consistently)
+    train_buttons = [b for b in at.button if b.label == "Latih model ensemble"]
+    assert len(train_buttons) == 2
+    train_buttons[-1].click()
     at.run()
     assert not at.exception
     first_run_id = at.session_state["analysis_result"]["training_metrics"]["run_id"]
     assert len(at.session_state["training_history"]) == 1
 
-    # Run 2: click "Latih ulang" button to verify repeated dynamic execution
-    retrain_buttons = [b for b in at.button if "Latih ulang" in b.label]
-    assert len(retrain_buttons) == 1
-    retrain_buttons[0].click()
+    # Run 2: click "Latih ulang model" button to verify repeated dynamic execution
+    retrain_buttons = [b for b in at.button if b.label == "Latih ulang model"]
+    assert len(retrain_buttons) >= 1
+    retrain_buttons[-1].click()
     at.run()
     assert not at.exception
     second_run_id = at.session_state["analysis_result"]["training_metrics"]["run_id"]
     assert second_run_id != first_run_id
     assert len(at.session_state["training_history"]) == 2
+
+
+def test_streamlit_step2_date_validation_error():
+    from datetime import date
+
+    at = AppTest.from_file(APP_PATH, default_timeout=30)
+    at.session_state["active_menu"] = "data"
+    at.session_state["open_meteo_start"] = date(2024, 12, 31)
+    at.session_state["open_meteo_end"] = date(2024, 1, 1)
+    at.run()
+    assert not at.exception
+
+    fetch_btns = [b for b in at.button if b.label == "Ambil Open-Meteo"]
+    assert len(fetch_btns) == 1
+    fetch_btns[0].click()
+    at.run()
+    assert not at.exception
+    assert "Tanggal mulai harus lebih awal" in (at.session_state["open_meteo_error"] or "")
+

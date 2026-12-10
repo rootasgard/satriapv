@@ -1,4 +1,4 @@
-"""Step 3: Recommended data-type-specific Plotly telemetry visualizations."""
+﻿"""Step 3: Recommended data-type-specific Plotly telemetry visualizations."""
 
 from typing import Dict, List, Optional
 import pandas as pd
@@ -6,7 +6,7 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
 
-from satria_pv.ui.styles import PARAM_CONFIGS
+from satria_pv.ui.styles import PARAM_CONFIGS, apply_chart_theme
 
 
 def _render_single_source_chart(
@@ -27,7 +27,7 @@ def _render_single_source_chart(
 
     st.markdown(f"#### Tren parameter telemetri dari {title}")
     st.caption(
-        f"{badge} · {len(df)} titik observasi ({data.get('temporal_resolution')}). "
+        f"{badge} Â· {len(df)} titik observasi ({data.get('temporal_resolution')}). "
         "Fluks radiasi GHI ditampilkan sebagai area pada sumbu Y sekunder; variabel atmosfer kontinu ditampilkan sebagai garis."
     )
 
@@ -73,18 +73,16 @@ def _render_single_source_chart(
             )
         fig.add_trace(trace, secondary_y=secondary)
 
+    apply_chart_theme(fig, height=390)
     fig.update_layout(
-        height=390,
-        hovermode="x unified",
-        template="plotly_dark",
         margin=dict(l=20, r=20, t=30, b=30),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
     )
     if use_dual:
         fig.update_yaxes(title_text="Variabel atmosfer (Ta, RH, UV-B, Angin)", secondary_y=False)
-        fig.update_yaxes(title_text="Iradiansi surya GHI (W/m²)", secondary_y=True)
+        fig.update_yaxes(title_text="Iradiansi surya GHI (W/mÂ²)", secondary_y=True)
 
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
 
 def render_charts_step() -> None:
@@ -109,7 +107,7 @@ def render_charts_step() -> None:
             "Belum ada dataset untuk diplot. Ambil data dari Open-Meteo, NASA POWER, "
             "atau BMKG pada Step 2 (Dataset spasial) terlebih dahulu."
         )
-        if st.button("Buka Step 2: Dataset spasial"):
+        if st.button("Lanjut ke Step 2: Dataset spasial"):
             st.session_state.active_menu = "data"
             st.rerun()
         return
@@ -127,8 +125,8 @@ def render_charts_step() -> None:
 
     tab = st.session_state.chart_source_tab
     sources_to_show: Dict[str, tuple[str, str, Optional[dict], bool]] = {
-        "open-meteo": ("Open-Meteo Reanalysis ERA5", "Resolusi ~0.1° (9 km)", om_data, False),
-        "nasa-power": ("NASA POWER (Langley Research Center)", "Resolusi ~0.5° (50 km)", nasa_data, False),
+        "open-meteo": ("Open-Meteo Reanalysis ERA5", "Resolusi ~0.1Â° (9 km)", om_data, False),
+        "nasa-power": ("NASA POWER (Langley Research Center)", "Resolusi ~0.5Â° (50 km)", nasa_data, False),
         "bmkg": ("BMKG Data Terbuka Indonesia", "Resolusi ADM4, prakiraan 3-jam", bmkg_data, True),
         "training": ("Data pelatihan model", "Fitur Faiman dan Arrhenius", training_data, False),
     }
