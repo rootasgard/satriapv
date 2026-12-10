@@ -1,21 +1,17 @@
 {
-  "debug.javascript.debugByLinkOptions": "off",
   "workbench.externalUriOpeners": {
     "http://localhost:*": "simpleBrowser.open",
     "http://127.0.0.1:*": "simpleBrowser.open",
-    "http://0.0.0.0:*": "simpleBrowser.open",
-    "https://localhost:*": "simpleBrowser.open",
-    "http://localhost": "simpleBrowser.open",
-    "http://127.0.0.1": "simpleBrowser.open"
+    "http://0.0.0.0:*": "simpleBrowser.open"
   },
   "livePreview.openPreviewTarget": "Embedded Preview",
   "remote.portsAttributes": {
-    "3000": {
-      "label": "SATRIA-PV Frontend",
+    "8501": {
+      "label": "SATRIA-PV Streamlit UI",
       "onAutoForward": "openPreview"
     },
     "8000": {
-      "label": "SATRIA-PV Backend API",
+      "label": "SATRIA-PV FastAPI REST API",
       "onAutoForward": "openPreview"
     }
   }

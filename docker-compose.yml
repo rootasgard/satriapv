@@ -1,0 +1,15 @@
+services:
+  satria-pv:
+    build: .
+    container_name: satria-pv
+    ports:
+      - "8501:8501"
+      - "8000:8000"
+    environment:
+      - SATRIAPV_BMKG_LOCATION_DB=/data/bmkg-locations.db
+    volumes:
+      - satria_pv_data:/data
+    restart: unless-stopped
+
+volumes:
+  satria_pv_data:
