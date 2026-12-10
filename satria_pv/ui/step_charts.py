@@ -1,4 +1,4 @@
-﻿"""Step 3: Recommended data-type-specific Plotly telemetry visualizations."""
+"""Step 3: Recommended data-type-specific Plotly telemetry visualizations."""
 
 from typing import Dict, List, Optional
 import pandas as pd
@@ -27,7 +27,7 @@ def _render_single_source_chart(
 
     st.markdown(f"#### Tren parameter telemetri dari {title}")
     st.caption(
-        f"{badge} Â· {len(df)} titik observasi ({data.get('temporal_resolution')}). "
+        f"{badge} · {len(df)} titik observasi ({data.get('temporal_resolution')}). "
         "Fluks radiasi GHI ditampilkan sebagai area pada sumbu Y sekunder; variabel atmosfer kontinu ditampilkan sebagai garis."
     )
 
@@ -80,14 +80,14 @@ def _render_single_source_chart(
     )
     if use_dual:
         fig.update_yaxes(title_text="Variabel atmosfer (Ta, RH, UV-B, Angin)", secondary_y=False)
-        fig.update_yaxes(title_text="Iradiansi surya GHI (W/mÂ²)", secondary_y=True)
+        fig.update_yaxes(title_text="Iradiansi surya GHI (W/m²)", secondary_y=True)
 
     st.plotly_chart(fig, width="stretch")
 
 
 def render_charts_step() -> None:
     """Render Step 3: Recommended data-type-driven telemetry time-series dashboard."""
-    st.subheader(f"Visualisasi grafik telemetri: {st.session_state.selected_name}")
+    st.markdown(f"## Visualisasi grafik telemetri: {st.session_state.selected_name}")
 
     nasa_data = st.session_state.nasa_data
     om_data = st.session_state.open_meteo_data
@@ -125,8 +125,8 @@ def render_charts_step() -> None:
 
     tab = st.session_state.chart_source_tab
     sources_to_show: Dict[str, tuple[str, str, Optional[dict], bool]] = {
-        "open-meteo": ("Open-Meteo Reanalysis ERA5", "Resolusi ~0.1Â° (9 km)", om_data, False),
-        "nasa-power": ("NASA POWER (Langley Research Center)", "Resolusi ~0.5Â° (50 km)", nasa_data, False),
+        "open-meteo": ("Open-Meteo Reanalysis ERA5", "Resolusi ~0.1° (9 km)", om_data, False),
+        "nasa-power": ("NASA POWER (Langley Research Center)", "Resolusi ~0.5° (50 km)", nasa_data, False),
         "bmkg": ("BMKG Data Terbuka Indonesia", "Resolusi ADM4, prakiraan 3-jam", bmkg_data, True),
         "training": ("Data pelatihan model", "Fitur Faiman dan Arrhenius", training_data, False),
     }

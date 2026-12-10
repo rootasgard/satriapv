@@ -1,4 +1,4 @@
-﻿"""Workflow sidebar navigation and per-step configuration controls."""
+"""Workflow sidebar navigation and per-step configuration controls."""
 
 from typing import Callable
 import streamlit as st
@@ -9,7 +9,7 @@ from satria_pv.ui.styles import PARAM_CONFIGS, WORKFLOW_STEPS
 def render_sidebar(on_trigger_training: Callable[[], None]) -> str:
     """Render 5-step engineering workflow sidebar and return active step id."""
     with st.sidebar:
-        st.markdown("### Alur kerja SATRIA-PV")
+        st.markdown("## Alur kerja SATRIA-PV")
 
         step_status = {
             "location": bool(st.session_state.selected_lat and st.session_state.selected_lon),
@@ -150,13 +150,21 @@ def render_sidebar(on_trigger_training: Callable[[], None]) -> str:
             with st.expander("Parameter Faiman dan Arrhenius", expanded=False):
                 pp = st.session_state.physics_params
                 pp["faiman_u0"] = st.number_input(
-                    "Faiman U0 (W/mÂ²K)", min_value=5.0, max_value=80.0, value=float(pp["faiman_u0"]), step=0.5
+                    "Faiman U0 (W/m²K)", min_value=5.0, max_value=80.0, value=float(pp["faiman_u0"]), step=0.5
                 )
                 pp["faiman_u1"] = st.number_input(
-                    "Faiman U1 (WÂ·s/mÂ³K)", min_value=0.5, max_value=25.0, value=float(pp["faiman_u1"]), step=0.2
+                    "Faiman U1 (W·s/m³K)", min_value=0.5, max_value=25.0, value=float(pp["faiman_u1"]), step=0.2
                 )
                 pp["activation_energy_ev"] = st.number_input(
                     "Energi aktivasi Ea (eV)", min_value=0.1, max_value=1.5, value=float(pp["activation_energy_ev"]), step=0.05
+                )
+                pp["freq_factor_a"] = st.number_input(
+                    "Faktor frekuensi A (%/tahun)",
+                    min_value=1.0e3,
+                    max_value=1.0e11,
+                    value=float(pp.get("freq_factor_a", 1.25e7)),
+                    step=1.0e6,
+                    format="%.2e",
                 )
                 pp["uv_exponent_p"] = st.number_input(
                     "Eksponen dosis UV (p)", min_value=0.1, max_value=3.0, value=float(pp["uv_exponent_p"]), step=0.1
@@ -176,7 +184,7 @@ def render_sidebar(on_trigger_training: Callable[[], None]) -> str:
                         "faiman_u0": 25.0,
                         "faiman_u1": 6.84,
                         "activation_energy_ev": 0.45,
-                        "freq_factor_a": 1.25e-3,
+                        "freq_factor_a": 1.25e7,
                         "uv_exponent_p": 1.0,
                         "rh_exponent_q": 0.5,
                         "calibration_source": "Simulasi Parameter Literatur",
@@ -208,11 +216,11 @@ def render_sidebar(on_trigger_training: Callable[[], None]) -> str:
         st.divider()
         nav_col1, nav_col2 = st.columns(2)
         with nav_col1:
-            if current_idx > 0 and st.button("â† Sebelumnya", width="stretch"):
+            if current_idx > 0 and st.button("← Sebelumnya", width="stretch"):
                 st.session_state.active_menu = step_ids[current_idx - 1]
                 st.rerun()
         with nav_col2:
-            if current_idx < len(step_ids) - 1 and st.button("Berikutnya â†’", width="stretch"):
+            if current_idx < len(step_ids) - 1 and st.button("Berikutnya →", width="stretch"):
                 st.session_state.active_menu = step_ids[current_idx + 1]
                 st.rerun()
 

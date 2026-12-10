@@ -17,7 +17,7 @@ FAIMAN_U1: float = 6.84
 # Parameter Termodinamika & Kinetika Arrhenius
 BOLTZMANN_EV: float = 8.617333262145e-5  # eV / K
 ACTIVATION_ENERGY_EV: float = 0.45       # Energi aktivasi disosiasi ikatan Si-H (eV)
-FREQ_FACTOR_A: float = 1.25e-3           # Faktor frekuensi Arrhenius pre-eksponensial
+FREQ_FACTOR_A: float = 1.25e7            # Faktor frekuensi Arrhenius (%/tahun) terkalibrasi tropis
 UV_EXPONENT_P: float = 1.0               # Eksponen daya dosis UV (p) pada SHJ
 RH_EXPONENT_Q: float = 0.5               # Eksponen kelembapan relatif efektif (q)
 
@@ -189,6 +189,60 @@ def compute_power_decay_projection(
     }
 
 
+def compute_arrhenius_curve_data(
+    params: Optional[PhysicsParams] = None,
+    mean_uvb: float = 1.5,
+    mean_rh: float = 75.0,
+    tm_min: float = 20.0,
+    tm_max: float = 85.0,
+    n_points: int = 80,
+) -> Dict[str, Any]:
+    """
+    Menghasilkan kurva eksponensial teoretis Model Arrhenius k(Tm) (Persamaan 2.3)
+    pada rentang temperatur modul 20°C - 85°C beserta transformasi Plot Arrhenius
+    (1000 / Tm_K vs ln(k_normalized)) untuk verifikasi linearitas termodinamika.
+    """
+    cfg = params or PhysicsParams()
+    tm_grid = np.linspace(tm_min, tm_max, n_points)
+    tm_kelvin = tm_grid + 273.15
+    inv_t_1000 = 1000.0 / tm_kelvin
+
+    uv_mid = max(float(mean_uvb), 0.5)
+    uv_low = max(0.25, uv_mid * 0.5)
+    uv_high = max(1.0, uv_mid * 1.6)
+    rh_val = float(np.clip(mean_rh, 10.0, 100.0))
+
+    k_low = compute_arrhenius_degradation_rate(
+        tm_grid, np.full_like(tm_grid, uv_low), np.full_like(tm_grid, rh_val),
+        cfg.activation_energy_ev, cfg.freq_factor_a, cfg.uv_exponent_p, cfg.rh_exponent_q,
+    )
+    k_mid = compute_arrhenius_degradation_rate(
+        tm_grid, np.full_like(tm_grid, uv_mid), np.full_like(tm_grid, rh_val),
+        cfg.activation_energy_ev, cfg.freq_factor_a, cfg.uv_exponent_p, cfg.rh_exponent_q,
+    )
+    k_high = compute_arrhenius_degradation_rate(
+        tm_grid, np.full_like(tm_grid, uv_high), np.full_like(tm_grid, rh_val),
+        cfg.activation_energy_ev, cfg.freq_factor_a, cfg.uv_exponent_p, cfg.rh_exponent_q,
+    )
+
+    uv_term_mid = max(uv_mid, 1e-9) ** cfg.uv_exponent_p
+    rh_term_mid = (np.clip(rh_val / 100.0, 0.01, 1.0)) ** cfg.rh_exponent_q
+    k_thermal_only = np.maximum(k_mid / (uv_term_mid * rh_term_mid), 1e-30)
+
+    return {
+        "tm_c": [round(float(x), 2) for x in tm_grid],
+        "inv_t_1000": [round(float(x), 4) for x in inv_t_1000],
+        "uv_low": round(uv_low, 3),
+        "uv_mid": round(uv_mid, 3),
+        "uv_high": round(uv_high, 3),
+        "rh_pct": round(rh_val, 1),
+        "k_low": [float(f"{v:.6g}") for v in k_low],
+        "k_mid": [float(f"{v:.6g}") for v in k_mid],
+        "k_high": [float(f"{v:.6g}") for v in k_high],
+        "ln_k_thermal": [round(float(np.log(v)), 4) for v in k_thermal_only],
+    }
+
+
 def enrich_physics_features(
     df: pd.DataFrame,
     latitude: float = -2.5,
@@ -236,9 +290,10 @@ def enrich_physics_features(
         rh_exponent_q=cfg.rh_exponent_q,
     )
 
-    # 3. Dosis UV terakumulasi (MJ/m2) & integral kumulatif k
+    # 3. Dosis UV terakumulasi (MJ/m2) & kenaikan resistansi seri ternormalisasi
     df_out["Cumulative_UV_Dose"] = (df_out["UV_B"] * 0.0036).cumsum()
-    df_out["Delta_Rs"] = df_out["Degradation_Rate_k"].cumsum() * 2.1e-8
+    a_ref = max(cfg.freq_factor_a, 1e-12)
+    df_out["Delta_Rs"] = (df_out["Degradation_Rate_k"] / a_ref).cumsum() * 2.625e-11
 
     # 4. Solar Zenith Angle (SZA) astronomis & isolasi malam hari
     if isinstance(df_out.index, pd.DatetimeIndex):

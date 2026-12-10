@@ -1,4 +1,4 @@
-﻿"""Step 4: Anti-leakage ensemble training, Table 3.1 benchmark, RFECV, Faiman & Arrhenius models & diagnostics."""
+"""Step 4: Anti-leakage ensemble training, Table 3.1 benchmark, RFECV, Faiman & Arrhenius models & diagnostics."""
 
 import numpy as np
 import pandas as pd
@@ -154,12 +154,12 @@ def _render_feature_selection_and_isolation(metrics: dict, isolation: dict) -> N
         st.markdown(
             f"""
             <div class="satria-card">
-                <h4>Isolasi periode siang dan malam (GHI &gt; 0, SZA &lt; 90Â°)</h4>
+                <h4>Isolasi periode siang dan malam (GHI &gt; 0, SZA &lt; 90°)</h4>
                 <p>Total rekaman: <strong>{isolation.get('total_rows', 0)}</strong></p>
                 <p>Rekaman siang hari aktif: <strong>{isolation.get('daytime_rows', 0)}</strong></p>
                 <p>Rekaman malam terisolasi: <strong>{isolation.get('nighttime_isolated_rows', 0)}</strong></p>
-                <p>Rata-rata GHI siang: <strong>{isolation.get('daytime_avg_ghi', 0)} W/mÂ²</strong></p>
-                <p>Rata-rata Tm siang: <strong>{isolation.get('daytime_avg_tm_c', 0)} Â°C</strong></p>
+                <p>Rata-rata GHI siang: <strong>{isolation.get('daytime_avg_ghi', 0)} W/m²</strong></p>
+                <p>Rata-rata Tm siang: <strong>{isolation.get('daytime_avg_tm_c', 0)} °C</strong></p>
             </div>
             """,
             unsafe_allow_html=True,
@@ -181,15 +181,24 @@ def _render_faiman_and_arrhenius_section(result: dict) -> None:
 
     st.markdown("### Model termofisika Faiman dan kinetika Arrhenius")
     st.caption(
-        f"Sumber parameter: {pp.get('calibration_source', 'Simulasi Parameter Literatur')} Â· "
+        f"Sumber parameter: {pp.get('calibration_source', 'Simulasi Parameter Literatur')} · "
         f"Mode data: {provenance.get('source_mode', '')}"
     )
 
+    isolation = result.get("daytime_isolation_summary", {})
+    daytime_k = isolation.get("daytime_avg_k")
+    if daytime_k is None and "UV_B" in df.columns:
+        day_k_series = df.loc[df["UV_B"] > 0, "Degradation_Rate_k"]
+        daytime_k = float(day_k_series.mean()) if not day_k_series.empty else float(df["Degradation_Rate_k"].mean())
+    elif daytime_k is None:
+        daytime_k = float(df["Degradation_Rate_k"].mean())
+    k_label = f"{daytime_k:.4f} %/thn" if daytime_k >= 1e-3 or daytime_k == 0 else f"{daytime_k:.3e} %/thn"
+
     s1, s2, s3, s4 = st.columns(4)
-    s1.metric("Rata-rata UV-B", f"{summary.get('avg_uvb_radiation', 0)} kJ/mÂ²")
-    s2.metric("Suhu modul rata-rata (Tm)", f"{summary.get('avg_module_temp', 0)} Â°C")
-    s3.metric("Puncak Tm Faiman", f"{df['Tm_Faiman'].max():.1f} Â°C")
-    s4.metric("Rata-rata kinetik k", f"{df['Degradation_Rate_k'].mean():.2e}")
+    s1.metric("Rata-rata UV-B", f"{summary.get('avg_uvb_radiation', 0)} kJ/m²")
+    s2.metric("Suhu modul rata-rata (Tm)", f"{summary.get('avg_module_temp', 0)} °C")
+    s3.metric("Puncak Tm Faiman", f"{df['Tm_Faiman'].max():.1f} °C")
+    s4.metric("Rata-rata kinetik k (siang)", k_label)
 
     t_faiman, t_arrhenius, t_table = st.tabs([
         "Grafik model Faiman (Tm)",
@@ -204,7 +213,7 @@ def _render_faiman_and_arrhenius_section(result: dict) -> None:
             rf"T_m = T_a + \frac{{GHI}}{{U_0 + U_1 \cdot v}} \quad (U_0 = {u0}\ \text{{W/m}}^2\text{{K}},\ U_1 = {u1}\ \text{{W}}\cdot\text{{s/m}}^3\text{{K}})"
         )
         st.caption(
-            f"Diagnostik linier Persamaan 2.2 (siang hari GHI > 50 W/mÂ²): "
+            f"Diagnostik linier Persamaan 2.2 (siang hari GHI > 50 W/m²): "
             f"slope={faiman_diag.get('linear_slope', 1.0)}, intercept={faiman_diag.get('linear_intercept', 0.0)} "
             f"({faiman_diag.get('daytime_samples', 0)} sampel)."
         )
@@ -213,16 +222,16 @@ def _render_faiman_and_arrhenius_section(result: dict) -> None:
         with col_f1:
             fig_faiman_ts = make_subplots(specs=[[{"secondary_y": True}]])
             fig_faiman_ts.add_trace(
-                go.Scatter(x=df["timestamp"], y=df["Ta"], name="Suhu ambien Ta (Â°C)", line=dict(color="#38bdf8")),
+                go.Scatter(x=df["timestamp"], y=df["Ta"], name="Suhu ambien Ta (°C)", line=dict(color="#38bdf8")),
                 secondary_y=False,
             )
             fig_faiman_ts.add_trace(
-                go.Scatter(x=df["timestamp"], y=df["Tm_Faiman"], name="Suhu modul Tm (Â°C)", line=dict(color="#f43f5e", width=2.4)),
+                go.Scatter(x=df["timestamp"], y=df["Tm_Faiman"], name="Suhu modul Tm (°C)", line=dict(color="#f43f5e", width=2.4)),
                 secondary_y=False,
             )
             if "Delta_T_Faiman" in df.columns:
                 fig_faiman_ts.add_trace(
-                    go.Bar(x=df["timestamp"], y=df["Delta_T_Faiman"], name="Kenaikan termal Î”T (Â°C)", marker_color="#FFD43B", opacity=0.35),
+                    go.Bar(x=df["timestamp"], y=df["Delta_T_Faiman"], name="Kenaikan termal ΔT (°C)", marker_color="#FFD43B", opacity=0.35),
                     secondary_y=True,
                 )
             apply_chart_theme(fig_faiman_ts, title="Bagaimana suhu modul Faiman (Tm) naik di atas suhu udara (Ta)?", height=350)
@@ -230,8 +239,8 @@ def _render_faiman_and_arrhenius_section(result: dict) -> None:
                 margin=dict(l=20, r=20, t=45, b=25),
                 legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
             )
-            fig_faiman_ts.update_yaxes(title_text="Suhu (Â°C)", secondary_y=False)
-            fig_faiman_ts.update_yaxes(title_text="Kenaikan termal Î”T (Â°C)", secondary_y=True)
+            fig_faiman_ts.update_yaxes(title_text="Suhu (°C)", secondary_y=False)
+            fig_faiman_ts.update_yaxes(title_text="Kenaikan termal ΔT (°C)", secondary_y=True)
             st.plotly_chart(fig_faiman_ts, width="stretch")
 
         with col_f2:
@@ -250,84 +259,167 @@ def _render_faiman_and_arrhenius_section(result: dict) -> None:
                             colorbar=dict(title="Angin (m/s)"),
                             opacity=0.82,
                         ),
-                        text=[f"Tm={tm:.1f}Â°C | v={v:.2f} m/s" for tm, v in zip(df["Tm_Faiman"], wind_vals)],
-                        hovertemplate="GHI: %{x:.1f} W/mÂ²<br>Î”T: %{y:.2f} Â°C<br>%{text}<extra></extra>",
+                        text=[f"Tm={tm:.1f}°C | v={v:.2f} m/s" for tm, v in zip(df["Tm_Faiman"], wind_vals)],
+                        hovertemplate="GHI: %{x:.1f} W/m²<br>ΔT: %{y:.2f} °C<br>%{text}<extra></extra>",
                     )
                 ]
             )
-            apply_chart_theme(fig_faiman_sc, title="Bagaimana GHI dan kecepatan angin memengaruhi Î”T modul Faiman?", height=350)
-            fig_faiman_sc.update_layout(xaxis_title="GHI (W/mÂ²)", yaxis_title="Î”T = Tm - Ta (Â°C)", hovermode="closest")
+            apply_chart_theme(fig_faiman_sc, title="Bagaimana GHI dan kecepatan angin memengaruhi ΔT modul Faiman?", height=350)
+            fig_faiman_sc.update_layout(xaxis_title="GHI (W/m²)", yaxis_title="ΔT = Tm - Ta (°C)", hovermode="closest")
             st.plotly_chart(fig_faiman_sc, width="stretch")
 
     with t_arrhenius:
         ea = pp.get("activation_energy_ev", 0.45)
-        a_val = pp.get("freq_factor_a", 1.25e-3)
+        a_val = pp.get("freq_factor_a", 1.25e7)
         p_exp = pp.get("uv_exponent_p", 1.0)
         q_exp = pp.get("rh_exponent_q", 0.5)
         st.latex(
-            rf"k = A \cdot (D_{{UV}})^{{{p_exp}}} \cdot (RH_{{eff}})^{{{q_exp}}} \cdot \exp\left(\frac{{-E_a}}{{k_B \cdot (T_m + 273.15)}}\right) \quad (E_a = {ea}\ \text{{eV}},\ A = {a_val:.2e})"
+            rf"k = A \cdot (D_{{UV}})^{{{p_exp}}} \cdot (RH_{{eff}})^{{{q_exp}}} \cdot \exp\left(\frac{{-E_a}}{{k_B \cdot (T_m + 273.15)}}\right) \quad (E_a = {ea}\ \text{{eV}},\ A = {a_val:.2e}\ \text{{%/thn}})"
         )
+
+        arr_curve = result.get("arrhenius_curve", {})
+        daytime_df = df[df["UV_B"] > 0].copy() if "UV_B" in df.columns else df.copy()
+
         col_a1, col_a2 = st.columns(2)
 
         with col_a1:
-            fig_arr_ts = make_subplots(specs=[[{"secondary_y": True}]])
+            fig_arr_exp = go.Figure()
+            if arr_curve and arr_curve.get("tm_c"):
+                fig_arr_exp.add_trace(
+                    go.Scatter(
+                        x=arr_curve["tm_c"],
+                        y=arr_curve["k_low"],
+                        mode="lines",
+                        name=f"UV-B Rendah ({arr_curve.get('uv_low', 0.5)} W/m²)",
+                        line=dict(color="#38BDF8", width=2, dash="dot"),
+                    )
+                )
+                fig_arr_exp.add_trace(
+                    go.Scatter(
+                        x=arr_curve["tm_c"],
+                        y=arr_curve["k_mid"],
+                        mode="lines",
+                        name=f"UV-B Rata-rata ({arr_curve.get('uv_mid', 1.5)} W/m²)",
+                        line=dict(color="#22C55E", width=2.8, dash="solid"),
+                    )
+                )
+                fig_arr_exp.add_trace(
+                    go.Scatter(
+                        x=arr_curve["tm_c"],
+                        y=arr_curve["k_high"],
+                        mode="lines",
+                        name=f"UV-B Puncak ({arr_curve.get('uv_high', 2.4)} W/m²)",
+                        line=dict(color="#F59E0B", width=2.4, dash="dash"),
+                    )
+                )
+            if not daytime_df.empty:
+                fig_arr_exp.add_trace(
+                    go.Scatter(
+                        x=daytime_df["Tm_Faiman"],
+                        y=daytime_df["Degradation_Rate_k"],
+                        mode="markers",
+                        name="Observasi Siang (UV-B > 0)",
+                        marker=dict(
+                            size=7,
+                            color=daytime_df["UV_B"],
+                            colorscale="Plasma",
+                            showscale=True,
+                            colorbar=dict(title="UV-B (W/m²)", len=0.75),
+                            opacity=0.88,
+                            line=dict(width=0.6, color="#F8FAFC"),
+                        ),
+                        text=[f"UV-B={uv:.3f} W/m² | RH={rh:.0f}%" for uv, rh in zip(daytime_df["UV_B"], daytime_df["RH"])],
+                        hovertemplate="Tm: %{x:.1f} °C<br>k: %{y:.4f} %/thn<br>%{text}<extra></extra>",
+                    )
+                )
+            apply_chart_theme(
+                fig_arr_exp,
+                title="Mengapa laju degradasi k meningkat eksponensial terhadap Tm Faiman?",
+                height=370,
+            )
+            fig_arr_exp.update_layout(
+                xaxis_title="Temperatur modul Faiman Tm (°C)",
+                yaxis_title="Laju degradasi Arrhenius k (%/tahun)",
+                hovermode="closest",
+                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
+            )
+            st.plotly_chart(fig_arr_exp, width="stretch")
+
+        with col_a2:
+            fig_arr_lin = go.Figure()
+            if arr_curve and arr_curve.get("inv_t_1000"):
+                fig_arr_lin.add_trace(
+                    go.Scatter(
+                        x=arr_curve["inv_t_1000"],
+                        y=arr_curve["ln_k_thermal"],
+                        mode="lines",
+                        name=f"Garis teoretis Arrhenius (Ea = {ea} eV)",
+                        line=dict(color="#22C55E", width=2.8, dash="solid"),
+                    )
+                )
+            if not daytime_df.empty:
+                inv_obs = 1000.0 / (daytime_df["Tm_Faiman"] + 273.15)
+                uv_term_obs = daytime_df["UV_B"].clip(lower=1e-6) ** float(p_exp)
+                rh_eff_obs = (daytime_df["RH"] / 100.0).clip(lower=0.01, upper=1.0) ** float(q_exp)
+                k_norm_obs = (daytime_df["Degradation_Rate_k"] / (uv_term_obs * rh_eff_obs)).clip(lower=1e-30)
+                ln_k_obs = np.log(k_norm_obs)
+                fig_arr_lin.add_trace(
+                    go.Scatter(
+                        x=inv_obs,
+                        y=ln_k_obs,
+                        mode="markers",
+                        name="Observasi Siang Terlinearisasi",
+                        marker=dict(size=6, color="#38BDF8", opacity=0.8),
+                        hovertemplate="1000/Tm: %{x:.3f} K^-1<br>ln(k_termal): %{y:.3f}<extra></extra>",
+                    )
+                )
+            apply_chart_theme(
+                fig_arr_lin,
+                title="Apakah ln(k_termal) berbanding lurus negatif terhadap 1000/Tm(K)?",
+                height=370,
+            )
+            fig_arr_lin.update_layout(
+                xaxis_title="1000 / Tm (K⁻¹)",
+                yaxis_title="ln(k / (D_UV^p · RH_eff^q))",
+                hovermode="closest",
+                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
+            )
+            st.plotly_chart(fig_arr_lin, width="stretch")
+
+        fig_arr_ts = make_subplots(specs=[[{"secondary_y": True}]])
+        fig_arr_ts.add_trace(
+            go.Scatter(
+                x=df["timestamp"],
+                y=df["Degradation_Rate_k"],
+                name="Laju degradasi Arrhenius k (%/thn)",
+                line=dict(color="#F59E0B", width=2.2),
+                fill="tozeroy",
+                fillcolor="rgba(245, 158, 11, 0.14)",
+            ),
+            secondary_y=False,
+        )
+        if "Cumulative_UV_Dose" in df.columns:
             fig_arr_ts.add_trace(
                 go.Scatter(
                     x=df["timestamp"],
-                    y=df["Degradation_Rate_k"],
-                    name="Laju degradasi Arrhenius k",
-                    line=dict(color="#f59e0b", width=2.2),
-                    fill="tozeroy",
-                    fillcolor="rgba(245, 158, 11, 0.16)",
+                    y=df["Cumulative_UV_Dose"],
+                    name="Dosis UV kumulatif (MJ/m²)",
+                    line=dict(color="#A855F7", width=2, dash="dot"),
                 ),
-                secondary_y=False,
+                secondary_y=True,
             )
-            if "Cumulative_UV_Dose" in df.columns:
-                fig_arr_ts.add_trace(
-                    go.Scatter(
-                        x=df["timestamp"],
-                        y=df["Cumulative_UV_Dose"],
-                        name="Dosis UV kumulatif (MJ/mÂ²)",
-                        line=dict(color="#a855f7", width=2),
-                    ),
-                    secondary_y=True,
-                )
-            apply_chart_theme(fig_arr_ts, title="Bagaimana laju degradasi Arrhenius (k) terakumulasi bersama dosis UV?", height=350)
-            fig_arr_ts.update_layout(
-                margin=dict(l=20, r=20, t=45, b=25),
-                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-            )
-            fig_arr_ts.update_yaxes(title_text="Laju degradasi k", secondary_y=False)
-            fig_arr_ts.update_yaxes(title_text="Dosis UV kumulatif (MJ/mÂ²)", secondary_y=True)
-            st.plotly_chart(fig_arr_ts, width="stretch")
-
-        with col_a2:
-            fig_arr_sc = go.Figure(
-                data=[
-                    go.Scatter(
-                        x=df["Tm_Faiman"],
-                        y=df["Degradation_Rate_k"],
-                        mode="markers",
-                        marker=dict(
-                            size=7,
-                            color=df["UV_B"],
-                            colorscale="Plasma",
-                            showscale=True,
-                            colorbar=dict(title="UV-B (W/mÂ²)"),
-                            opacity=0.85,
-                        ),
-                        text=[f"UV-B={uv:.3f} W/mÂ² | RH={rh:.0f}%" for uv, rh in zip(df["UV_B"], df["RH"])],
-                        hovertemplate="Tm: %{x:.1f} Â°C<br>k: %{y:.2e}<br>%{text}<extra></extra>",
-                    )
-                ]
-            )
-            apply_chart_theme(fig_arr_sc, title="Bagaimana suhu modul (Tm) dan UV-B memengaruhi laju kinetika k?", height=350)
-            fig_arr_sc.update_layout(
-                xaxis_title="Temperatur modul Faiman Tm (Â°C)",
-                yaxis_title="Laju degradasi Arrhenius k",
-                hovermode="closest",
-            )
-            st.plotly_chart(fig_arr_sc, width="stretch")
+        apply_chart_theme(
+            fig_arr_ts,
+            title="Bagaimana laju degradasi k dan dosis UV kumulatif berubah sepanjang waktu?",
+            height=320,
+        )
+        fig_arr_ts.update_layout(
+            margin=dict(l=20, r=20, t=45, b=25),
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        )
+        fig_arr_ts.update_yaxes(title_text="Laju degradasi k (%/tahun)", secondary_y=False)
+        fig_arr_ts.update_yaxes(title_text="Dosis UV kumulatif (MJ/m²)", secondary_y=True)
+        st.plotly_chart(fig_arr_ts, width="stretch")
 
     with t_table:
         preferred_cols = [
@@ -363,7 +455,20 @@ def _render_faiman_and_arrhenius_section(result: dict) -> None:
             file_name="satria_pv_faiman_arrhenius_calculations.csv",
             mime="text/csv",
         )
-        st.dataframe(calc_df, width="stretch", height=340)
+        col_cfg = {}
+        if "Degradation_Rate_k" in calc_df.columns and not calc_df["Degradation_Rate_k"].dropna().empty:
+            k_max = float(calc_df["Degradation_Rate_k"].max())
+            k_fmt = "%.4f" if k_max >= 1e-2 else "%.3e"
+            col_cfg["Degradation_Rate_k"] = st.column_config.NumberColumn(
+                "Degradation_Rate_k (%/thn)",
+                format=k_fmt,
+            )
+        st.dataframe(
+            calc_df,
+            width="stretch",
+            height=340,
+            column_config=col_cfg,
+        )
 
 
 def _render_diagnostics(result: dict) -> None:
@@ -398,8 +503,8 @@ def _render_diagnostics(result: dict) -> None:
         )
         apply_chart_theme(fig_hex, title="Kepadatan kombinasi GHI dan suhu udara ambien (Ta)", height=350)
         fig_hex.update_layout(
-            xaxis_title="Global Horizontal Irradiance (W/mÂ²)",
-            yaxis_title="Suhu udara ambien (Â°C)",
+            xaxis_title="Global Horizontal Irradiance (W/m²)",
+            yaxis_title="Suhu udara ambien (°C)",
             hovermode="closest",
         )
         st.plotly_chart(fig_hex, width="stretch")
@@ -472,7 +577,7 @@ def _render_diagnostics(result: dict) -> None:
 
 def render_training_step() -> None:
     """Render Step 4: Model Training dashboard."""
-    st.subheader("Pelatihan model machine learning, Faiman, dan Arrhenius")
+    st.markdown("## Pelatihan model machine learning, Faiman, dan Arrhenius")
 
     result = st.session_state.analysis_result
     has_step2_data = bool(st.session_state.open_meteo_data or st.session_state.nasa_data)
@@ -522,7 +627,7 @@ def render_training_step() -> None:
     top_col, btn_col = st.columns([4, 1])
     with top_col:
         st.caption(
-            f"Run ID: {provenance.get('run_id', '-')} Â· Durasi: {provenance.get('training_duration_sec', '-')} dtk Â· "
+            f"Run ID: {provenance.get('run_id', '-')} · Durasi: {provenance.get('training_duration_sec', '-')} dtk · "
             f"Kalibrasi: {provenance.get('bmkg_calibration_status', '')}"
         )
     with btn_col:
@@ -537,7 +642,7 @@ def render_training_step() -> None:
 
     m1, m2, m3, m4, m5, m6 = st.columns(6)
     r2_val = metrics.get("r2_score")
-    m1.metric("RÂ² Holdout", f"{r2_val:.4f}" if isinstance(r2_val, (int, float)) else "N/A")
+    m1.metric("R² Holdout", f"{r2_val:.4f}" if isinstance(r2_val, (int, float)) else "N/A")
     m2.metric("MAE Holdout", f"{metrics.get('mae', 0):.5f}")
     m3.metric("RMSE Holdout", f"{metrics.get('rmse', 0):.5f}")
     m4.metric("Bobot XGBoost", f"{weights.get('xgboost_wA', 0):.3f}")

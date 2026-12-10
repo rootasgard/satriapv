@@ -52,6 +52,8 @@ pip install -r requirements.txt
 
 ## Menjalankan Aplikasi Secara Lokal
 
+py -3.14 main.py --with-api
+
 ### 1. Web UI Streamlit (Default)
 ```bash
 python main.py

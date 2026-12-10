@@ -127,6 +127,15 @@ def test_execute_full_analysis_thesis_alignment_and_dynamic_runs():
     assert res1["power_decay_projection"]["year_25_prescribed_pct"] > res1["power_decay_projection"]["year_25_unmitigated_pct"]
     assert len(res1["dynamic_policy_recommendation"]["sdg_alignment"]) == 4
 
+    # Arrhenius non-zero daytime kinetics & exponential curve verification
+    daytime_k_vals = [row["Degradation_Rate_k"] for row in res1["chart_data"] if row.get("UV_B", 0) > 0]
+    assert daytime_k_vals and all(k > 0.0 for k in daytime_k_vals)
+    assert res1["daytime_isolation_summary"]["daytime_avg_k"] > 0.0
+    curve = res1["arrhenius_curve"]
+    assert len(curve["tm_c"]) >= 50
+    assert curve["k_mid"][-1] > curve["k_mid"][0] * 10.0
+    assert curve["ln_k_thermal"][-1] > curve["ln_k_thermal"][0]
+
 
 def test_bmkg_series_kasten_czeplak_derivation(monkeypatch):
     ingestor = WeatherAPIIngestor(offline_mode=False)

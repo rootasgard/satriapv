@@ -1,4 +1,4 @@
-﻿"""Step 2: Multi-source spatial telemetry fetcher (Open-Meteo, NASA POWER, BMKG)."""
+"""Step 2: Multi-source spatial telemetry fetcher (Open-Meteo, NASA POWER, BMKG)."""
 
 from datetime import date
 import pandas as pd
@@ -74,7 +74,7 @@ def _render_source_table(data: dict, filename_prefix: str) -> None:
 
     df = pd.DataFrame(rows)
     st.caption(
-        f"Sumber: {data.get('source')} Â· Resolusi: {data.get('temporal_resolution')} Â· {len(df)} baris"
+        f"Sumber: {data.get('source')} · Resolusi: {data.get('temporal_resolution')} · {len(df)} baris"
     )
     if data.get("note"):
         st.info(data["note"])
@@ -107,7 +107,7 @@ def _render_source_table(data: dict, filename_prefix: str) -> None:
 
 def render_data_step() -> None:
     """Render Step 2: Independent fetchers and tables for Open-Meteo, NASA POWER, and BMKG."""
-    st.subheader(f"Dataset spasial multi-sumber: {st.session_state.selected_name}")
+    st.markdown(f"## Dataset spasial multi-sumber: {st.session_state.selected_name}")
     st.caption(
         f"Parameter aktif dari sidebar: {', '.join(st.session_state.selected_params)}"
     )

@@ -19,7 +19,9 @@ from satria_pv.services.api_fetcher import (
 from satria_pv.services.bmkg_locations import find_nearby_bmkg_locations
 from satria_pv.services.ml_engine import FEATURE_COLS, MLEngine
 from satria_pv.services.physics_engine import (
+    FREQ_FACTOR_A,
     PhysicsParams,
+    compute_arrhenius_curve_data,
     compute_energy_yield_prediction,
     compute_power_decay_projection,
     enrich_physics_features,
@@ -135,7 +137,7 @@ def execute_full_analysis(
         faiman_u0=float(pp.get("faiman_u0", 25.0)),
         faiman_u1=float(pp.get("faiman_u1", 6.84)),
         activation_energy_ev=float(pp.get("activation_energy_ev", 0.45)),
-        freq_factor_a=float(pp.get("freq_factor_a", 1.25e-3)),
+        freq_factor_a=float(pp.get("freq_factor_a", FREQ_FACTOR_A)),
         uv_exponent_p=float(pp.get("uv_exponent_p", 1.0)),
         rh_exponent_q=float(pp.get("rh_exponent_q", 0.5)),
         calibration_source=str(pp.get("calibration_source", default_cal_src)),
@@ -181,6 +183,12 @@ def execute_full_analysis(
 
     day_mask = df_engineered["is_daytime"]
     daytime_df = df_engineered[day_mask] if bool(day_mask.any()) else df_engineered
+    daytime_k_series = daytime_df.loc[daytime_df["UV_B"] > 0, "Degradation_Rate_k"]
+    daytime_avg_k = (
+        float(f"{float(daytime_k_series.mean()):.6g}")
+        if not daytime_k_series.empty
+        else float(f"{float(daytime_df['Degradation_Rate_k'].mean()):.6g}")
+    )
     daytime_isolation_summary = {
         "total_rows": int(len(df_engineered)),
         "daytime_rows": int(day_mask.sum()),
@@ -188,7 +196,14 @@ def execute_full_analysis(
         "daytime_avg_ghi": round(float(daytime_df["GHI"].mean()), 1),
         "daytime_avg_uvb": round(float(daytime_df["UV_B"].mean()), 3),
         "daytime_avg_tm_c": round(float(daytime_df["Tm_Faiman"].mean()), 1),
+        "daytime_avg_rh_pct": round(float(daytime_df["RH"].mean()), 1),
+        "daytime_avg_k": daytime_avg_k,
     }
+    arrhenius_curve = compute_arrhenius_curve_data(
+        params=phys_cfg,
+        mean_uvb=float(daytime_df["UV_B"].mean()),
+        mean_rh=float(daytime_df["RH"].mean()),
+    )
 
     spatial_summary["avg_module_temp"] = float(np.round(df_engineered["Tm_Faiman"].mean(), 1))
     spatial_summary["avg_module_temp_c"] = spatial_summary["avg_module_temp"]
@@ -283,7 +298,7 @@ def execute_full_analysis(
             "UV_B": round(float(row["UV_B"]), 3),
             "RH": round(float(row["RH"]), 1),
             "RH_eff": round(float(row["RH_eff"]), 3),
-            "Degradation_Rate_k": round(float(row["Degradation_Rate_k"]), 8),
+            "Degradation_Rate_k": float(f"{float(row['Degradation_Rate_k']):.6g}"),
             "Cumulative_UV_Dose": round(float(row["Cumulative_UV_Dose"]), 4),
             "SZA": round(float(row["SZA"]), 1),
             "is_daytime": bool(row["is_daytime"]),
@@ -331,6 +346,7 @@ def execute_full_analysis(
         "power_decay_projection": power_decay_projection,
         "tco_candidate_comparison": tco_candidate_comparison,
         "faiman_linear_diagnostics": faiman_linear_diagnostics,
+        "arrhenius_curve": arrhenius_curve,
         "daytime_isolation_summary": daytime_isolation_summary,
         "physics_provenance": {
             "run_id": run_id,

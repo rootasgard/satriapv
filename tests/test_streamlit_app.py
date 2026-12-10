@@ -40,11 +40,15 @@ def test_streamlit_renders_all_five_steps_without_exception():
         at.run()
         assert not at.exception
 
-    # Verify Step 4 renders Table 3.1 benchmark + Faiman/Arrhenius dataframes
+    # Verify Step 4 renders Table 3.1 benchmark, non-zero Arrhenius kinetics & exponential curve
     at.session_state["active_menu"] = "training"
     at.run()
     assert not at.exception
     assert len(at.dataframe) >= 2
+    k_metrics = [m for m in at.metric if m.label == "Rata-rata kinetik k (siang)"]
+    assert len(k_metrics) == 1
+    assert not k_metrics[0].value.startswith("0.0000")
+    assert sample_result["arrhenius_curve"]["k_mid"][-1] > sample_result["arrhenius_curve"]["k_mid"][0] * 10.0
 
     # Verify all 3 Step 5 subviews (3D+Table 3.2, Energy+25yr Decay, XAI+SDGs)
     for view in ("model", "energy", "xai"):

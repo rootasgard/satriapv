@@ -1,4 +1,4 @@
-﻿"""Step 5: Prescriptive SHJ 3D Layer Visualizer, Table 3.2 TCO Candidates, Power Decay P(t)/P0, Real XAI & SDG Policy."""
+"""Step 5: Prescriptive SHJ 3D Layer Visualizer, Table 3.2 TCO Candidates, Power Decay P(t)/P0, Real XAI & SDG Policy."""
 
 from datetime import datetime, timezone
 import json
@@ -64,7 +64,7 @@ def _build_shj_layers(recipe: Dict[str, Any]) -> List[Dict[str, Any]]:
             "id": "ag_front",
             "name": "Ag Front Contact Grid",
             "material": "Silver (Screen-printed Micro-fingers)",
-            "actual_thickness": "15 Âµm",
+            "actual_thickness": "15 µm",
             "visual_thickness": 0.14,
             "color": "#e2e8f0",
             "opacity": 0.95,
@@ -130,7 +130,7 @@ def _build_shj_layers(recipe: Dict[str, Any]) -> List[Dict[str, Any]]:
             "id": "wafer_substrate",
             "name": "n-Type c-Si Wafer Substrate",
             "material": "Monocrystalline Silicon (M2/M10 Wafer)",
-            "actual_thickness": "140 Âµm",
+            "actual_thickness": "140 µm",
             "visual_thickness": 0.72,
             "color": "#475569",
             "opacity": 1.0,
@@ -174,7 +174,7 @@ def _build_shj_layers(recipe: Dict[str, Any]) -> List[Dict[str, Any]]:
             "id": "ag_rear",
             "name": "Rear Contact Metallization",
             "material": "Silver Rear Pad",
-            "actual_thickness": "15 Âµm",
+            "actual_thickness": "15 µm",
             "visual_thickness": 0.12,
             "color": "#cbd5e1",
             "opacity": 0.95,
@@ -319,7 +319,7 @@ def _render_energy_yield(energy: Dict[str, Any], decay: Dict[str, Any], region_n
         "Satuan energi",
         options=["m2", "kwp"],
         horizontal=True,
-        format_func=lambda u: "kWh / mÂ² (Luas modul)" if u == "m2" else "kWh / kWp (Specific yield)",
+        format_func=lambda u: "kWh / m² (Luas modul)" if u == "m2" else "kWh / kWp (Specific yield)",
     )
 
     if unit_mode == "kwp":
@@ -331,7 +331,7 @@ def _render_energy_yield(energy: Dict[str, Any], decay: Dict[str, Any], region_n
         val_adapted = energy.get("total_energy_yield_kwh_m2", energy.get("annual_energy_yield_kwh_m2", 0))
         val_base = energy.get("baseline_unadapted_yield_kwh_m2", 0)
         val_saved = energy.get("saved_energy_via_prescription_kwh_m2", 0)
-        unit_label = "kWh/mÂ²"
+        unit_label = "kWh/m²"
 
     e1, e2, e3, e4, e5 = st.columns(5)
     e1.metric("Yield SHJ preskripsi", f"{val_adapted} {unit_label}")
@@ -416,7 +416,7 @@ def _render_energy_yield(energy: Dict[str, Any], decay: Dict[str, Any], region_n
 def _render_xai_and_policy(xai: Dict[str, Any], policy: Dict[str, Any], region_name: str) -> None:
     st.markdown("### Explainable AI (SHAP dan LIME): Triangulasi termodinamika")
     st.caption(
-        f"Sampel holdout lokal yang dijelaskan: {xai.get('explained_holdout_timestamp', '-')} Â· "
+        f"Sampel holdout lokal yang dijelaskan: {xai.get('explained_holdout_timestamp', '-')} · "
         f"Metode LIME: {xai.get('lime_method', 'LimeTabularExplainer')}"
     )
     st.success("Triangulasi termodinamika lolos: atribusi fitur model dibandingkan terhadap hukum kinetika Arrhenius dan model Faiman.")
@@ -555,6 +555,7 @@ def _render_xai_and_policy(xai: Dict[str, Any], policy: Dict[str, Any], region_n
 
 def render_prescriptive_step() -> None:
     """Render Step 5: SHJ 3D Model, Table 3.2, Energy Yield & 25-yr Decay, XAI & Policy."""
+    st.markdown(f"## Hasil preskriptif SHJ dan kebijakan: {st.session_state.selected_name}")
     result = st.session_state.analysis_result
     if not result:
         st.info(

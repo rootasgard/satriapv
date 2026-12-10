@@ -1,4 +1,4 @@
-﻿"""Step 1: Interactive geospatial location picker with Folium, silica hubs, and Nominatim search."""
+"""Step 1: Interactive geospatial location picker with Folium, silica hubs, and Nominatim search."""
 
 import folium
 import streamlit as st
@@ -18,7 +18,7 @@ def _set_coordinate(lat: float, lon: float, name: str) -> None:
 
 def render_location_step() -> None:
     """Render Step 1: Geospatial coordinate picker and Indonesian silica hubs."""
-    st.subheader("Pilih titik lokasi geospasial")
+    st.markdown("## Pilih titik lokasi geospasial")
     st.caption(
         "Klik peta, cari wilayah Indonesia, atau pilih salah satu stasiun preset sentra silika."
     )
@@ -125,12 +125,12 @@ def render_location_step() -> None:
                 fill=True,
                 fill_color="#f59e0b",
                 fill_opacity=0.2,
-                tooltip=f"Rata-rata GHI: {avg_ghi:.1f} W/mÂ²",
+                tooltip=f"Rata-rata GHI: {avg_ghi:.1f} W/m²",
             ).add_to(fmap)
 
     folium.Marker(
         location=[lat, lon],
-        popup=f"<b>{st.session_state.selected_name}</b><br/>Lat: {lat:.4f}Â°, Lon: {lon:.4f}Â°",
+        popup=f"<b>{st.session_state.selected_name}</b><br/>Lat: {lat:.4f}°, Lon: {lon:.4f}°",
         tooltip=f"Titik aktif: {st.session_state.selected_name}",
         icon=folium.Icon(color="orange", icon="sun", prefix="fa"),
     ).add_to(fmap)
@@ -158,4 +158,4 @@ def render_location_step() -> None:
     with info_col1:
         st.info(f"Lokasi aktif: {st.session_state.selected_name}")
     with info_col2:
-        st.caption("Resolusi grid NASA POWER / ERA5: ~0.5Â° Ã— 0.5Â°")
+        st.caption("Resolusi grid NASA POWER / ERA5: ~0.5° × 0.5°")

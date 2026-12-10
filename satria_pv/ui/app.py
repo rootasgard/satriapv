@@ -25,7 +25,7 @@ def default_physics_params() -> dict:
         "faiman_u0": 25.0,
         "faiman_u1": 6.84,
         "activation_energy_ev": 0.45,
-        "freq_factor_a": 1.25e-3,
+        "freq_factor_a": 1.25e7,
         "uv_exponent_p": 1.0,
         "rh_exponent_q": 0.5,
         "calibration_source": "Simulasi Parameter Literatur",
@@ -84,10 +84,31 @@ def main() -> None:
 
     active_step = render_sidebar(on_trigger_training=run_training_pipeline)
 
+    step_status = {
+        "location": bool(st.session_state.selected_lat and st.session_state.selected_lon),
+        "data": bool(
+            (st.session_state.nasa_data and st.session_state.nasa_data.get("rows"))
+            or (st.session_state.open_meteo_data and st.session_state.open_meteo_data.get("rows"))
+            or (st.session_state.bmkg_data and st.session_state.bmkg_data.get("rows"))
+        ),
+        "visualize": bool(
+            (st.session_state.nasa_data and st.session_state.nasa_data.get("rows"))
+            or (st.session_state.open_meteo_data and st.session_state.open_meteo_data.get("rows"))
+            or (st.session_state.bmkg_data and st.session_state.bmkg_data.get("rows"))
+            or st.session_state.analysis_result
+        ),
+        "training": bool(st.session_state.analysis_result),
+        "prescriptive": bool(st.session_state.analysis_result),
+    }
+    mode_label = "Simulasi Fisis Offline" if st.session_state.offline_mode else "Multi-Sumber API"
+
     render_header(
         selected_name=st.session_state.selected_name,
         selected_lat=st.session_state.selected_lat,
         selected_lon=st.session_state.selected_lon,
+        active_step=active_step,
+        step_status=step_status,
+        source_mode=mode_label,
     )
 
     if st.session_state.analysis_error:
