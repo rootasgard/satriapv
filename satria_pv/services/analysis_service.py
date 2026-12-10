@@ -3,7 +3,10 @@ SATRIA-PV: Shared Analysis & Telemetry Orchestration Service
 Digunakan bersama oleh Streamlit Web UI, FastAPI REST API, dan CLI.
 """
 
+from datetime import datetime, timezone
+import time
 from typing import Any, Dict, List, Literal, Optional
+import uuid
 import numpy as np
 import pandas as pd
 import requests
@@ -16,8 +19,11 @@ from satria_pv.services.api_fetcher import (
 from satria_pv.services.bmkg_locations import find_nearby_bmkg_locations
 from satria_pv.services.ml_engine import FEATURE_COLS, MLEngine
 from satria_pv.services.physics_engine import (
+    PhysicsParams,
     compute_energy_yield_prediction,
+    compute_power_decay_projection,
     enrich_physics_features,
+    fit_faiman_linear_diagnostics,
 )
 from satria_pv.services.policy_engine import PolicyEngine
 from satria_pv.services.xai_engine import XAIEngine
@@ -31,8 +37,6 @@ class UpstreamSourceError(RuntimeError):
     """Error saat mengambil data dari sumber eksternal (Open-Meteo, NASA POWER, BMKG)."""
 
 
-# Shared In-Memory Engine Instances
-_ml_engine = MLEngine()
 _xai_engine = XAIEngine(FEATURE_COLS)
 _policy_engine = PolicyEngine()
 _weather_ingestor = WeatherAPIIngestor(offline_mode=False)
@@ -45,7 +49,7 @@ def get_system_info() -> Dict[str, Any]:
         "description": "AI-Driven Decision Support System for SHJ Solar Cells & Silica Downstreaming",
         "regulation": "Kepmen ESDM No. 296.K/MB.01/MEM/B/2023 & Prioritas Nasional RPJMN 2025-2029",
         "status": "online",
-        "version": "2.0.0",
+        "version": "2.1.0",
         "architecture": "Unified Full-Python (Streamlit + FastAPI + CLI)",
     }
 
@@ -76,6 +80,26 @@ def get_bmkg_locations(latitude: float, longitude: float) -> Dict[str, Any]:
         raise UpstreamSourceError(f"Daftar lokasi BMKG tidak dapat dimuat: {exc}") from exc
 
 
+def _compute_bmkg_calibration(
+    df_engineered: pd.DataFrame, bmkg_rows: Optional[List[Dict[str, Any]]]
+) -> tuple[Optional[float], Optional[str]]:
+    """
+    Hitung offset kalibrasi site-adaptation berbasis selisih temperatur BMKG lokal bila tersedia.
+    """
+    if not bmkg_rows:
+        return None, None
+    bmkg_ta = [float(r["Ta"]) for r in bmkg_rows if isinstance(r.get("Ta"), (int, float))]
+    if not bmkg_ta:
+        return None, None
+    mean_bmkg_ta = float(np.mean(bmkg_ta))
+    mean_model_ta = float(df_engineered["Ta"].mean())
+    delta_ta = mean_bmkg_ta - mean_model_ta
+    # Sensitivitas PLR terhadap deviasi temperatur lokal (~0.008 %/yr per °C)
+    offset = float(np.clip(delta_ta * 0.008, -0.15, 0.15))
+    note = f"Site-Adaptation BMKG In-Situ (ΔTa = {delta_ta:+.2f} °C, {len(bmkg_ta)} sampel)"
+    return offset, note
+
+
 def execute_full_analysis(
     latitude: Optional[float] = -10.1772,
     longitude: Optional[float] = 123.6070,
@@ -84,24 +108,50 @@ def execute_full_analysis(
     start_date: str = "2023-01-01",
     end_date: str = "2023-12-31",
     offline_mode: bool = False,
-    source: Literal["open-meteo", "nasa-power"] = "open-meteo",
+    source: Literal["open-meteo", "nasa-power", "bmkg"] = "open-meteo",
     n_trials: int = 5,
+    physics_params: Optional[Dict[str, Any]] = None,
+    bmkg_rows: Optional[List[Dict[str, Any]]] = None,
+    bmkg_adm4: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
-    Eksekusi analisis terintegrasi end-to-end:
-    1. Intersepsi data iklim spasial-temporal
-    2. Ekstraksi fitur fisika Faiman & Arrhenius
-    3. Pelatihan on-demand XGBoost/LightGBM dengan Optuna
-    4. Preskripsi rekayasa material SHJ site-adaptive
-    5. Transparansi XAI (SHAP & LIME)
-    6. Rekomendasi hilirisasi silika regional
+    Eksekusi analisis terintegrasi end-to-end secara dinamis setiap kali dipanggil:
+    1. Instansiasi MLEngine baru (tanpa cache model statis).
+    2. Dukungan sumber Open-Meteo ERA5, NASA POWER, dan BMKG Data Terbuka.
+    3. Kalibrasi Stage-2 in-situ BMKG + evaluasi holdout 30% bebas data leakage.
     """
+    t_start = time.perf_counter()
     lat = latitude if latitude is not None else -10.1772
     lon = longitude if longitude is not None else 123.6070
     region_label = resolve_region_name(lat, lon, region_name or site_name)
 
+    pp = physics_params or {}
+    default_cal_src = (
+        "Simulasi Parameter Literatur (Sintesis Iklim Offline)"
+        if offline_mode
+        else f"Simulasi Parameter Literatur (API {source.upper()})"
+    )
+    phys_cfg = PhysicsParams(
+        faiman_u0=float(pp.get("faiman_u0", 25.0)),
+        faiman_u1=float(pp.get("faiman_u1", 6.84)),
+        activation_energy_ev=float(pp.get("activation_energy_ev", 0.45)),
+        freq_factor_a=float(pp.get("freq_factor_a", 1.25e-3)),
+        uv_exponent_p=float(pp.get("uv_exponent_p", 1.0)),
+        rh_exponent_q=float(pp.get("rh_exponent_q", 0.5)),
+        calibration_source=str(pp.get("calibration_source", default_cal_src)),
+    )
+
     ingestor = WeatherAPIIngestor(offline_mode=offline_mode)
-    if source == "nasa-power" and not offline_mode:
+    resolved_adm4 = bmkg_adm4
+    if source == "bmkg" and not offline_mode:
+        bmkg_res = ingestor.fetch_bmkg_series(lat, lon, adm4_code=bmkg_adm4)
+        if bmkg_res is None:
+            raise UpstreamSourceError(
+                "BMKG Data Terbuka tidak mengembalikan data prakiraan yang cukup untuk koordinat/ADM4 ini."
+            )
+        df_raw, resolved_adm4 = bmkg_res
+        spatial_summary = ingestor.summarize_weather_data(df_raw)
+    elif source == "nasa-power" and not offline_mode:
         df_raw = ingestor.fetch_nasa_power_series(lat, lon, start_date, end_date)
         if df_raw is None:
             raise UpstreamSourceError(
@@ -116,7 +166,29 @@ def execute_full_analysis(
         except Exception as exc:
             raise UpstreamSourceError(f"Sumber cuaca tidak tersedia: {exc}") from exc
 
-    df_engineered = enrich_physics_features(df_raw)
+    df_engineered = enrich_physics_features(
+        df_raw, latitude=lat, longitude=lon, params=phys_cfg
+    )
+
+    faiman_linear_diagnostics = fit_faiman_linear_diagnostics(
+        df_engineered["Ta"],
+        df_engineered["GHI"],
+        df_engineered["wind_speed"],
+        df_engineered["Tm_Faiman"],
+        u0=phys_cfg.faiman_u0,
+        u1=phys_cfg.faiman_u1,
+    )
+
+    day_mask = df_engineered["is_daytime"]
+    daytime_df = df_engineered[day_mask] if bool(day_mask.any()) else df_engineered
+    daytime_isolation_summary = {
+        "total_rows": int(len(df_engineered)),
+        "daytime_rows": int(day_mask.sum()),
+        "nighttime_isolated_rows": int((~day_mask).sum()),
+        "daytime_avg_ghi": round(float(daytime_df["GHI"].mean()), 1),
+        "daytime_avg_uvb": round(float(daytime_df["UV_B"].mean()), 3),
+        "daytime_avg_tm_c": round(float(daytime_df["Tm_Faiman"].mean()), 1),
+    }
 
     spatial_summary["avg_module_temp"] = float(np.round(df_engineered["Tm_Faiman"].mean(), 1))
     spatial_summary["avg_module_temp_c"] = spatial_summary["avg_module_temp"]
@@ -124,18 +196,49 @@ def execute_full_analysis(
     spatial_summary["avg_uvb_radiation_wm2"] = spatial_summary["avg_uvb_radiation"]
     spatial_summary["avg_humidity_percent"] = spatial_summary["avg_humidity"]
 
+    # Auto-fetch BMKG calibration reference when online and not already supplied
+    effective_bmkg_rows = bmkg_rows
+    if not effective_bmkg_rows and not offline_mode and source != "bmkg":
+        try:
+            bmkg_auto = ingestor.fetch_bmkg_series(lat, lon, adm4_code=bmkg_adm4)
+            if bmkg_auto is not None:
+                bmkg_df_auto, resolved_adm4 = bmkg_auto
+                effective_bmkg_rows = [{"Ta": float(v)} for v in bmkg_df_auto["Ta"].values]
+        except Exception:
+            effective_bmkg_rows = None
+
+    if source == "bmkg" and not offline_mode:
+        bmkg_offset = 0.0
+        bmkg_note = f"Sumber Primer BMKG ADM4 {resolved_adm4} (Prakiraan 3-Hari + Iradiansi Kasten-Czeplak)"
+    else:
+        bmkg_offset, bmkg_note = _compute_bmkg_calibration(df_engineered, effective_bmkg_rows)
+
+    # Fresh MLEngine instance per execution so repeated runs are always dynamic and isolated
+    ml_engine = MLEngine()
     trials = max(3, min(20, n_trials or 5))
-    training_metrics, prescriptive_recipe = _ml_engine.train_on_demand(
-        df_engineered, n_trials=trials
+    training_metrics, prescriptive_recipe = ml_engine.train_on_demand(
+        df_engineered,
+        n_trials=trials,
+        bmkg_calibration_offset=bmkg_offset,
+        bmkg_calibration_note=bmkg_note,
     )
 
     mean_unmitigated_plr = float(np.mean(df_engineered["Target_PLR"]))
     energy_yield = compute_energy_yield_prediction(
         df_engineered, prescriptive_recipe, unmitigated_plr=mean_unmitigated_plr
     )
+    power_decay_projection = compute_power_decay_projection(
+        unmitigated_plr_pct=mean_unmitigated_plr,
+        prescribed_plr_pct=prescriptive_recipe["estimated_plr_percent_per_year"],
+        years=25,
+    )
+    tco_candidate_comparison = MLEngine.generate_tco_candidates(prescriptive_recipe)
 
     xai_explanation = _xai_engine.explain(
-        _ml_engine.model, _ml_engine.scaler, df_engineered
+        ml_engine.model,
+        ml_engine.scaler,
+        df_engineered,
+        predict_fn=ml_engine.predict_ensemble,
     )
 
     policy_recommendation = _policy_engine.generate_recommendation(
@@ -145,6 +248,10 @@ def execute_full_analysis(
         avg_uvb=spatial_summary["avg_uvb_radiation"],
         avg_tm=spatial_summary["avg_module_temp"],
         prescribed_zno_nm=prescriptive_recipe["zno_buffer_thickness_nm"],
+        indium_saving_pct=prescriptive_recipe["indium_saving_percent"],
+        target_pce_pct=prescriptive_recipe["target_pce_percent"],
+        saved_energy_kwh_m2=energy_yield["saved_energy_via_prescription_kwh_m2"],
+        year_25_retention_gain_pct=power_decay_projection["year_25_retention_gain_pct"],
     )
 
     if "Dengan proyeksi produksi" not in policy_recommendation.get("strategic_action", ""):
@@ -159,23 +266,27 @@ def execute_full_analysis(
             + policy_recommendation["strategic_action"]
         )
 
-    sample_stride = 12 if source == "open-meteo" else 1
+    sample_stride = 12 if (source == "open-meteo" and len(df_engineered) > 240) else 1
     df_sampled = df_engineered.iloc[::sample_stride].copy()
-    validation_start = int(len(df_engineered) * 0.70)
+    validation_start = max(10, int(len(df_engineered) * 0.70))
     validation_index = set(df_engineered.index[validation_start:])
     chart_data = [
         {
             "timestamp": ts.strftime("%Y-%m-%d %H:%M"),
             "GHI": round(float(row["GHI"]), 1),
+            "DNI": round(float(row["DNI"]), 1) if "DNI" in df_sampled.columns else None,
+            "DHI": round(float(row["DHI"]), 1) if "DHI" in df_sampled.columns else None,
             "Ta": round(float(row["Ta"]), 1),
             "wind_speed": round(float(row["wind_speed"]), 2),
             "Tm_Faiman": round(float(row["Tm_Faiman"]), 1),
             "Delta_T_Faiman": round(float(row["Tm_Faiman"] - row["Ta"]), 2),
             "UV_B": round(float(row["UV_B"]), 3),
             "RH": round(float(row["RH"]), 1),
+            "RH_eff": round(float(row["RH_eff"]), 3),
             "Degradation_Rate_k": round(float(row["Degradation_Rate_k"]), 8),
             "Cumulative_UV_Dose": round(float(row["Cumulative_UV_Dose"]), 4),
             "SZA": round(float(row["SZA"]), 1),
+            "is_daytime": bool(row["is_daytime"]),
             "Actual_PLR": (
                 round(float(row["Target_PLR"]), 6)
                 if ts in validation_index
@@ -185,7 +296,7 @@ def execute_full_analysis(
         for ts, row in df_sampled.iterrows()
     ]
 
-    validation_predictions = getattr(_ml_engine, "validation_predicted", [])
+    validation_predictions = getattr(ml_engine, "validation_predicted", [])
     for chart_point, (_, row) in zip(
         [point for point in chart_data if point["Actual_PLR"] is not None],
         df_engineered.iloc[validation_start::sample_stride].iterrows(),
@@ -199,6 +310,14 @@ def execute_full_analysis(
                 float(chart_point["Actual_PLR"] - chart_point["Predicted_PLR"]), 6
             )
 
+    duration_sec = round(time.perf_counter() - t_start, 2)
+    run_id = uuid.uuid4().hex[:8]
+    trained_at = datetime.now(timezone.utc).isoformat()
+    training_metrics["run_id"] = run_id
+    training_metrics["trained_at"] = trained_at
+    training_metrics["training_duration_sec"] = duration_sec
+    training_metrics["n_trials"] = trials
+
     return {
         "location_info": {
             "latitude": round(lat, 4),
@@ -209,6 +328,19 @@ def execute_full_analysis(
         "training_metrics": training_metrics,
         "prescriptive_material_recipe": prescriptive_recipe,
         "energy_yield_prediction": energy_yield,
+        "power_decay_projection": power_decay_projection,
+        "tco_candidate_comparison": tco_candidate_comparison,
+        "faiman_linear_diagnostics": faiman_linear_diagnostics,
+        "daytime_isolation_summary": daytime_isolation_summary,
+        "physics_provenance": {
+            "run_id": run_id,
+            "trained_at": trained_at,
+            "training_duration_sec": duration_sec,
+            "source_mode": "Offline Synthetic Simulation" if offline_mode else source.upper(),
+            "bmkg_adm4_used": resolved_adm4,
+            "bmkg_calibration_status": training_metrics["bmkg_site_adaptation_status"],
+            "physics_params": phys_cfg.to_dict(),
+        },
         "xai_explanation": xai_explanation,
         "dynamic_policy_recommendation": policy_recommendation,
         "chart_data": chart_data,

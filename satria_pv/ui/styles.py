@@ -1,4 +1,4 @@
-"""Shared UI constants, Pythonic CSS styling, and header/footer components for SATRIA-PV."""
+"""Shared UI constants, Pythonic styling, and header/footer components for SATRIA-PV."""
 
 import base64
 from pathlib import Path
@@ -51,41 +51,41 @@ PARAM_CONFIGS: Dict[str, Dict[str, str]] = {
 WORKFLOW_STEPS = [
     {
         "id": "location",
-        "label": "1. Pilih Lokasi",
-        "desc": "Titik geospasial & sentra silika",
+        "label": "1. Pilih lokasi",
+        "desc": "Titik geospasial dan sentra silika",
     },
     {
         "id": "data",
-        "label": "2. Dataset Spasial",
-        "desc": "NASA POWER, Open-Meteo, BMKG",
+        "label": "2. Dataset spasial",
+        "desc": "NASA POWER, Open-Meteo, dan BMKG",
     },
     {
         "id": "visualize",
-        "label": "3. Visualisasi Grafik",
-        "desc": "Grafik deret waktu telemetri",
+        "label": "3. Visualisasi grafik",
+        "desc": "Deret waktu telemetri multi-sumber",
     },
     {
         "id": "training",
-        "label": "4. Model Training",
-        "desc": "Faiman, Arrhenius & Ensemble ML",
+        "label": "4. Pelatihan model",
+        "desc": "Faiman, Arrhenius, dan ensemble ML",
     },
     {
         "id": "prescriptive",
-        "label": "5. Hasil Preskriptif",
-        "desc": "SHJ 3D, Yield, XAI, Kebijakan",
+        "label": "5. Hasil preskriptif",
+        "desc": "SHJ 3D, produksi energi, XAI, dan kebijakan",
     },
 ]
 
 
 def inject_custom_css() -> None:
-    """Inject Python-distinctive scientific engineering CSS for Streamlit."""
+    """Inject clean Pythonic scientific CSS for Streamlit."""
     st.markdown(
         """
         <style>
         .block-container {
             padding-top: 1rem;
             padding-bottom: 2rem;
-            max-width: 1500px;
+            max-width: 1480px;
         }
         .satria-header {
             display: flex;
@@ -94,13 +94,11 @@ def inject_custom_css() -> None:
             justify-content: space-between;
             gap: 0.75rem;
             padding: 0.85rem 1.15rem;
-            border-radius: 0.85rem;
-            border: 1px solid rgba(55, 118, 171, 0.55);
-            border-top: 3px solid #FFD43B;
-            background: linear-gradient(135deg, rgba(13, 24, 41, 0.98), rgba(23, 42, 69, 0.94));
+            border-radius: 0.65rem;
+            border: 1px solid rgba(55, 118, 171, 0.45);
+            background-color: #131c31;
             color: #f8fafc;
             margin-bottom: 1rem;
-            box-shadow: 0 8px 24px rgba(2, 6, 23, 0.25);
         }
         .satria-brand {
             display: flex;
@@ -108,78 +106,58 @@ def inject_custom_css() -> None:
             gap: 0.85rem;
         }
         .satria-brand img {
-            width: 42px;
-            height: 42px;
+            width: 40px;
+            height: 40px;
             object-fit: contain;
-            border-radius: 0.55rem;
-            background: rgba(255, 255, 255, 0.96);
+            border-radius: 0.45rem;
+            background: #ffffff;
             padding: 2px;
-            border: 1px solid rgba(255, 212, 59, 0.6);
+            border: 1px solid rgba(255, 212, 59, 0.5);
         }
         .satria-title {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-weight: 800;
-            letter-spacing: 0.06em;
+            letter-spacing: 0.03em;
             color: #FFD43B;
             font-size: 1.05rem;
             margin: 0;
         }
-        .satria-title span {
-            color: #60a5fa;
-        }
         .satria-subtitle {
-            font-size: 0.77rem;
+            font-size: 0.8rem;
             color: #cbd5e1;
             margin: 0.1rem 0 0 0;
         }
-        .satria-py-pill {
-            display: inline-flex;
+        .satria-meta {
+            display: flex;
+            flex-wrap: wrap;
             align-items: center;
-            gap: 0.35rem;
-            padding: 0.26rem 0.65rem;
-            border-radius: 999px;
-            font-size: 0.72rem;
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            font-weight: 700;
-            border: 1px solid rgba(55, 118, 171, 0.65);
-            background: rgba(55, 118, 171, 0.22);
-            color: #93c5fd;
+            gap: 0.65rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.76rem;
+            color: #e2e8f0;
         }
-        .satria-coord-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.35rem;
-            padding: 0.26rem 0.65rem;
-            border-radius: 0.5rem;
-            font-size: 0.74rem;
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            font-weight: 700;
-            border: 1px solid rgba(255, 212, 59, 0.45);
-            background: rgba(255, 212, 59, 0.12);
-            color: #fde68a;
+        .satria-meta-item {
+            padding: 0.25rem 0.6rem;
+            border-radius: 0.4rem;
+            border: 1px solid rgba(55, 118, 171, 0.45);
+            background-color: #0b1120;
         }
         .satria-card {
             padding: 1rem 1.15rem;
-            border-radius: 0.75rem;
+            border-radius: 0.65rem;
             border: 1px solid rgba(55, 118, 171, 0.35);
-            border-left: 3px solid #3776AB;
-            background: rgba(15, 23, 42, 0.65);
+            background-color: #131c31;
             margin-bottom: 0.75rem;
         }
-        .satria-stack-strip {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.4rem;
-            margin-bottom: 0.85rem;
+        .satria-card h4 {
+            margin: 0 0 0.45rem 0;
+            font-size: 0.95rem;
+            color: #f8fafc;
         }
-        .satria-tech-tag {
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            font-size: 0.68rem;
-            padding: 0.16rem 0.5rem;
-            border-radius: 0.35rem;
-            border: 1px solid rgba(148, 163, 184, 0.25);
-            background: rgba(30, 41, 59, 0.65);
-            color: #cbd5e1;
+        .satria-card-label {
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: #94a3b8;
+            margin: 0 0 0.25rem 0;
         }
         .satria-footer {
             margin-top: 2rem;
@@ -189,8 +167,7 @@ def inject_custom_css() -> None:
             flex-wrap: wrap;
             justify-content: space-between;
             gap: 0.5rem;
-            font-size: 0.74rem;
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.75rem;
             color: #94a3b8;
         }
         </style>
@@ -207,9 +184,9 @@ def _logo_data_uri() -> str:
 
 
 def render_header(selected_name: str, selected_lat: float, selected_lon: float) -> None:
-    """Render Pythonic scientific header bar."""
+    """Render clean Pythonic header bar with active coordinates and runtime version."""
     logo_uri = _logo_data_uri()
-    logo_html = f'<img src="{logo_uri}" alt="Logo SATRIA-PV" />' if logo_uri else ""
+    logo_html = f'<img src="{logo_uri}" width="40" height="40" alt="Logo SATRIA-PV" />' if logo_uri else ""
     py_ver = f"{sys.version_info.major}.{sys.version_info.minor}"
     st.markdown(
         f"""
@@ -217,24 +194,14 @@ def render_header(selected_name: str, selected_lat: float, selected_lon: float) 
             <div class="satria-brand">
                 {logo_html}
                 <div>
-                    <p class="satria-title">SATRIA-PV <span>// python=={py_ver}</span></p>
-                    <p class="satria-subtitle">Universitas Padjadjaran - Pusat Studi Energi Terbarukan · Kepmen ESDM 296K/2023</p>
+                    <p class="satria-title">SATRIA-PV</p>
+                    <p class="satria-subtitle">Pusat Studi Energi Terbarukan, Universitas Padjadjaran · Kepmen ESDM 296K/2023</p>
                 </div>
             </div>
-            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem;">
-                <span class="satria-coord-pill">📍 {selected_name} ({selected_lat:.4f}°, {selected_lon:.4f}°)</span>
-                <span class="satria-py-pill">🐍 Full-Python · Streamlit + FastAPI</span>
+            <div class="satria-meta">
+                <span class="satria-meta-item">{selected_name} ({selected_lat:.4f}°, {selected_lon:.4f}°)</span>
+                <span class="satria-meta-item">Python {py_ver} · Streamlit + FastAPI</span>
             </div>
-        </div>
-        <div class="satria-stack-strip">
-            <span class="satria-tech-tag">streamlit</span>
-            <span class="satria-tech-tag">plotly 2D/3D</span>
-            <span class="satria-tech-tag">folium</span>
-            <span class="satria-tech-tag">scipy / numpy / pandas</span>
-            <span class="satria-tech-tag">xgboost + lightgbm</span>
-            <span class="satria-tech-tag">optuna</span>
-            <span class="satria-tech-tag">shap + lime</span>
-            <span class="satria-tech-tag">fastapi</span>
         </div>
         """,
         unsafe_allow_html=True,
@@ -242,12 +209,12 @@ def render_header(selected_name: str, selected_lat: float, selected_lon: float) 
 
 
 def render_footer() -> None:
-    """Render unified Pythonic footer."""
+    """Render unified application footer."""
     st.markdown(
         """
         <div class="satria-footer">
-            <span>satria_pv • Site-Adaptive Tropical Resilient Intelligent Architecture for Photovoltaics</span>
-            <span>Kepmen ESDM 296K/2023 • RPJMN 2025-2029 • Deployable on VPS (Docker/Uvicorn) &amp; Streamlit Cloud</span>
+            <span>SATRIA-PV: Site-Adaptive Tropical Resilient Intelligent Architecture for Photovoltaics</span>
+            <span>Kepmen ESDM 296K/2023 · RPJMN 2025-2029</span>
         </div>
         """,
         unsafe_allow_html=True,

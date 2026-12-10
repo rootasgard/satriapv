@@ -46,7 +46,7 @@ def _fetch_bmkg() -> None:
     st.session_state.bmkg_error = None
     adm4 = st.session_state.get("bmkg_adm4", "")
     if not adm4:
-        st.session_state.bmkg_error = "Pilih desa/kelurahan (kode ADM4) terlebih dahulu."
+        st.session_state.bmkg_error = "Pilih desa/kelurahan (kode ADM4) terlebih dahulu sebelum mengambil prakiraan BMKG."
         return
     try:
         bmkg_params = [p for p in st.session_state.selected_params if p in ("Ta", "RH", "wind_speed")]
@@ -69,12 +69,12 @@ def _fetch_bmkg() -> None:
 def _render_source_table(data: dict, filename_prefix: str) -> None:
     rows = data.get("rows", [])
     if not rows:
-        st.warning("Sumber data tidak mengembalikan baris pada rentang tersebut.")
+        st.warning("Sumber data tidak mengembalikan baris pada rentang tanggal yang dipilih. Ubah rentang tanggal lalu ambil ulang.")
         return
 
     df = pd.DataFrame(rows)
     st.caption(
-        f"Sumber: **{data.get('source')}** · Resolusi: **{data.get('temporal_resolution')}** · {len(df)} baris"
+        f"Sumber: {data.get('source')} · Resolusi: {data.get('temporal_resolution')} · {len(df)} baris"
     )
     if data.get("note"):
         st.info(data["note"])
@@ -83,7 +83,7 @@ def _render_source_table(data: dict, filename_prefix: str) -> None:
     dl_col, filter_col = st.columns([1, 2])
     with dl_col:
         st.download_button(
-            label="⬇ Ekspor CSV",
+            label="Ekspor CSV",
             data=csv_bytes,
             file_name=f"{filename_prefix}_data.csv",
             mime="text/csv",
@@ -107,12 +107,12 @@ def _render_source_table(data: dict, filename_prefix: str) -> None:
 
 def render_data_step() -> None:
     """Render Step 2: Independent fetchers and tables for Open-Meteo, NASA POWER, and BMKG."""
-    st.subheader(f"🛰️ Dataset Spasial Multi-Sumber: {st.session_state.selected_name}")
+    st.subheader(f"Dataset spasial multi-sumber: {st.session_state.selected_name}")
     st.caption(
-        f"Parameter aktif dari sidebar: `{', '.join(st.session_state.selected_params)}`"
+        f"Parameter aktif dari sidebar: {', '.join(st.session_state.selected_params)}"
     )
 
-    if st.button("🔄 Ambil Semua Data (Open-Meteo + NASA POWER + BMKG)", type="primary"):
+    if st.button("Ambil semua data (Open-Meteo, NASA POWER, dan BMKG)", type="primary"):
         with st.spinner("Mengambil data telemetri dari seluruh sumber..."):
             _fetch_open_meteo()
             _fetch_nasa_power()
@@ -121,21 +121,21 @@ def render_data_step() -> None:
         st.rerun()
 
     tab_om, tab_nasa, tab_bmkg = st.tabs(
-        ["☁️ Open-Meteo ERA5", "🌍 NASA POWER", "📡 BMKG Data Terbuka"]
+        ["Open-Meteo ERA5", "NASA POWER", "BMKG Data Terbuka"]
     )
 
     with tab_om:
         c1, c2, c3, c4 = st.columns([2, 2, 2, 1.5])
         with c1:
             st.session_state.open_meteo_start = st.date_input(
-                "Tanggal Mulai",
+                "Tanggal mulai",
                 value=st.session_state.open_meteo_start,
                 max_value=date.today(),
                 key="om_start_input",
             )
         with c2:
             st.session_state.open_meteo_end = st.date_input(
-                "Tanggal Akhir",
+                "Tanggal akhir",
                 value=st.session_state.open_meteo_end,
                 max_value=date.today(),
                 key="om_end_input",
@@ -143,7 +143,7 @@ def render_data_step() -> None:
         with c3:
             res_opts = ["hourly", "daily", "weekly", "monthly", "yearly"]
             st.session_state.open_meteo_temporal = st.selectbox(
-                "Resolusi Temporal",
+                "Resolusi temporal",
                 options=res_opts,
                 index=res_opts.index(st.session_state.open_meteo_temporal),
                 key="om_temp_select",
@@ -164,14 +164,14 @@ def render_data_step() -> None:
         c1, c2, c3, c4 = st.columns([2, 2, 2, 1.5])
         with c1:
             st.session_state.nasa_start = st.date_input(
-                "Tanggal Mulai",
+                "Tanggal mulai",
                 value=st.session_state.nasa_start,
                 max_value=date.today(),
                 key="nasa_start_input",
             )
         with c2:
             st.session_state.nasa_end = st.date_input(
-                "Tanggal Akhir",
+                "Tanggal akhir",
                 value=st.session_state.nasa_end,
                 max_value=date.today(),
                 key="nasa_end_input",
@@ -179,7 +179,7 @@ def render_data_step() -> None:
         with c3:
             res_opts = ["hourly", "daily", "weekly", "monthly", "yearly"]
             st.session_state.nasa_temporal = st.selectbox(
-                "Resolusi Temporal",
+                "Resolusi temporal",
                 options=res_opts,
                 index=res_opts.index(st.session_state.nasa_temporal),
                 key="nasa_temp_select",
@@ -202,7 +202,7 @@ def render_data_step() -> None:
         )
         loc_col1, loc_col2 = st.columns([1, 3])
         with loc_col1:
-            if st.button("🔎 Cari Desa/Kecamatan Terdekat", use_container_width=True):
+            if st.button("Cari desa/kecamatan terdekat", use_container_width=True):
                 with st.spinner("Memuat indeks ADM4 BMKG..."):
                     try:
                         loc_payload = get_bmkg_locations(
@@ -248,7 +248,7 @@ def render_data_step() -> None:
                             else 0
                         )
                         chosen_adm4 = st.selectbox(
-                            "Desa / Kelurahan (ADM4)",
+                            "Desa / kelurahan (ADM4)",
                             options=adm4_codes,
                             index=curr_v_idx,
                             format_func=lambda code: next(
@@ -266,12 +266,12 @@ def render_data_step() -> None:
                             _fetch_bmkg()
             else:
                 manual_adm4 = st.text_input(
-                    "Atau masukkan kode ADM4 secara langsung",
+                    "Kode ADM4",
                     value=st.session_state.get("bmkg_adm4", "53.71.01.1001"),
                     help="Contoh: 53.71.01.1001 (Kupang), 31.71.03.1001 (Jakarta Pusat)",
                 )
                 st.session_state.bmkg_adm4 = manual_adm4
-                if st.button("Ambil Prakiraan BMKG", key="btn_fetch_bmkg_manual"):
+                if st.button("Ambil prakiraan BMKG", key="btn_fetch_bmkg_manual"):
                     with st.spinner("Mengambil prakiraan BMKG..."):
                         _fetch_bmkg()
 

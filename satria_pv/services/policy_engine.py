@@ -1,13 +1,14 @@
 """
 SATRIA-PV: Policy Recommendation Engine
-Pemeta Kebijakan Hilirisasi Silika Regional Dinamis terintegrasi Kepmen ESDM No. 296.K/2023 dan RPJMN 2025-2029.
+Pemeta Kebijakan Hilirisasi Silika Regional Dinamis terintegrasi Kepmen ESDM No. 296.K/2023,
+RPJMN 2025-2029, serta pemetaan indikator Sustainable Development Goals (SDGs 7, 9, 12, 13).
 """
 
-from typing import Dict, Any
+from typing import Any, Dict, List
 
 
 class PolicyEngine:
-    """Mesin perumus rekomendasi hilirisasi silika dan rantai pasok manufaktur surya."""
+    """Mesin perumus rekomendasi hilirisasi silika, rantai pasok manufaktur, dan dampak SDGs."""
 
     def generate_recommendation(
         self,
@@ -17,14 +18,12 @@ class PolicyEngine:
         avg_uvb: float,
         avg_tm: float,
         prescribed_zno_nm: int,
+        indium_saving_pct: float = 14.0,
+        target_pce_pct: float = 18.48,
+        saved_energy_kwh_m2: float = 0.0,
+        year_25_retention_gain_pct: float = 0.0,
     ) -> Dict[str, Any]:
-        """
-        Menghasilkan rekomendasi kebijakan hilirisasi dinamis:
-        - Sumber pasokan cadangan pasir silika terdekat (Jawa Tuban 175.9 Mt, Kaltim, Sulawesi/NTT, Babel).
-        - Landasan regulasi (Kepmen ESDM No. 296K/2023 & RPJMN 2025-2029).
-        - Tindakan strategis instalasi & perlindungan modul SHJ.
-        - Faktor pengali nilai tambah ekonomi (25x multiplier).
-        """
+        """Menghasilkan rekomendasi kebijakan hilirisasi dinamis dan pemetaan SDGs."""
         if lon > 118.0 and lat < -7.0:
             supply_source = "Cadangan Silika Wilayah Sulawesi / Nusa Tenggara"
             strategic_action = (
@@ -61,9 +60,33 @@ class PolicyEngine:
 
         policy_framework = "Kepmen ESDM No. 296K/2023 & Prioritas Nasional 5 RPJMN 2025-2029"
 
+        sdg_alignment: List[Dict[str, str]] = [
+            {
+                "sdg": "SDG 7: Energi Bersih dan Terjangkau",
+                "metric": f"Target PCE {target_pce_pct}% · +{saved_energy_kwh_m2} kWh/m²",
+                "contribution": f"Meningkatkan keandalan produksi energi surya di {region_name} dibanding modul konvensional.",
+            },
+            {
+                "sdg": "SDG 9: Industri, Inovasi, dan Infrastruktur",
+                "metric": "Nilai tambah hilirisasi 25x",
+                "contribution": f"Menghubungkan pasokan {supply_source} dengan manufaktur sel surya SHJ berbasis AI preskriptif.",
+            },
+            {
+                "sdg": "SDG 12: Konsumsi dan Produksi yang Bertanggung Jawab",
+                "metric": f"Hemat Indium {indium_saving_pct}%",
+                "contribution": f"Substitusi lapisan ZnO ({prescribed_zno_nm} nm) pada trilayer ITO/ZnO/ITO mengurangi ketergantungan mineral kritis Indium.",
+            },
+            {
+                "sdg": "SDG 13: Penanganan Perubahan Iklim",
+                "metric": f"+{year_25_retention_gain_pct}% retensi daya (25 thn)",
+                "contribution": "Menyediakan desain modul fotovoltaik yang lebih tahan terhadap degradasi fototermal UVID iklim tropis.",
+            },
+        ]
+
         return {
             "silica_supply_source": supply_source,
             "policy_framework": policy_framework,
             "strategic_action": strategic_action,
             "economic_value_added_multiplier": "25x",
+            "sdg_alignment": sdg_alignment,
         }

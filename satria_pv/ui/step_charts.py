@@ -22,13 +22,13 @@ def _render_single_source_chart(
     df = pd.DataFrame(data["rows"])
     available = [p for p in active_params if p in df.columns]
     if not available:
-        st.info(f"{title}: tidak ada parameter aktif yang tersedia dalam dataset ini.")
+        st.info(f"{title}: parameter aktif tidak tersedia pada dataset ini. Pilih parameter lain di atas.")
         return
 
-    st.markdown(f"#### {title}")
+    st.markdown(f"#### Tren parameter telemetri dari {title}")
     st.caption(
-        f"{badge} · Total {len(df)} titik observasi ({data.get('temporal_resolution')}) · "
-        "Visualisasi otomatis: Area untuk fluks radiasi GHI, Line untuk variabel atmosfer kontinu."
+        f"{badge} · {len(df)} titik observasi ({data.get('temporal_resolution')}). "
+        "Fluks radiasi GHI ditampilkan sebagai area pada sumbu Y sekunder; variabel atmosfer kontinu ditampilkan sebagai garis."
     )
 
     stat_cols = st.columns(min(4, len(available)))
@@ -52,9 +52,6 @@ def _render_single_source_chart(
         secondary = use_dual and param == "GHI"
         y_vals = pd.to_numeric(df[param], errors="coerce")
 
-        # Recommended chart type per physical quantity:
-        # - GHI (irradiance flux): Area chart to reflect radiant energy density over time
-        # - Atmospheric telemetry (Ta, RH, UV-B, wind): Line chart (with markers for 3-hourly BMKG)
         if param == "GHI":
             trace = go.Scatter(
                 x=df["timestamp"],
@@ -84,15 +81,15 @@ def _render_single_source_chart(
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
     )
     if use_dual:
-        fig.update_yaxes(title_text="Variabel Atmosfer (Ta / RH / UV-B / Angin)", secondary_y=False)
-        fig.update_yaxes(title_text="Iradiansi Surya GHI (W/m²)", secondary_y=True)
+        fig.update_yaxes(title_text="Variabel atmosfer (Ta, RH, UV-B, Angin)", secondary_y=False)
+        fig.update_yaxes(title_text="Iradiansi surya GHI (W/m²)", secondary_y=True)
 
     st.plotly_chart(fig, use_container_width=True)
 
 
 def render_charts_step() -> None:
     """Render Step 3: Recommended data-type-driven telemetry time-series dashboard."""
-    st.subheader(f"📊 Visualisasi Grafik Telemetri: {st.session_state.selected_name}")
+    st.subheader(f"Visualisasi grafik telemetri: {st.session_state.selected_name}")
 
     nasa_data = st.session_state.nasa_data
     om_data = st.session_state.open_meteo_data
@@ -102,38 +99,38 @@ def render_charts_step() -> None:
     training_data = None
     if result and result.get("chart_data"):
         training_data = {
-            "source": "Data Training Rekayasa Fitur",
-            "temporal_resolution": "sesuai periode training",
+            "source": "Data pelatihan rekayasa fitur",
+            "temporal_resolution": "sesuai periode pelatihan",
             "rows": result["chart_data"],
         }
 
     if not any([nasa_data, om_data, bmkg_data, training_data]):
         st.info(
-            "Belum ada dataset yang diambil. Silakan ambil data dari Open-Meteo, NASA POWER, "
-            "atau BMKG di **Step 2 (Dataset Spasial)** terlebih dahulu."
+            "Belum ada dataset untuk diplot. Ambil data dari Open-Meteo, NASA POWER, "
+            "atau BMKG pada Step 2 (Dataset spasial) terlebih dahulu."
         )
-        if st.button("Ke Step 2: Dataset Spasial →"):
+        if st.button("Buka Step 2: Dataset spasial"):
             st.session_state.active_menu = "data"
             st.rerun()
         return
 
     active_params = st.multiselect(
-        "Parameter Telemetri yang Ditampilkan",
+        "Parameter telemetri yang ditampilkan",
         options=list(PARAM_CONFIGS.keys()),
         default=st.session_state.selected_params,
         format_func=lambda k: f"{PARAM_CONFIGS[k]['short_label']} ({PARAM_CONFIGS[k]['unit']})",
     )
 
     if not active_params:
-        st.warning("Pilih setidaknya satu parameter untuk diplot.")
+        st.warning("Pilih setidaknya satu parameter untuk menampilkan grafik.")
         return
 
     tab = st.session_state.chart_source_tab
     sources_to_show: Dict[str, tuple[str, str, Optional[dict], bool]] = {
-        "open-meteo": ("☁️ Open-Meteo Reanalysis ERA5", "Resolusi ~0.1° (9 km) · Presisi Tinggi", om_data, False),
-        "nasa-power": ("🌍 NASA POWER (Langley Research Center)", "Resolusi ~0.5° (50 km) · Satelit", nasa_data, False),
-        "bmkg": ("📡 BMKG Data Terbuka Indonesia", "Resolusi ADM4 · Prakiraan 3-Jam", bmkg_data, True),
-        "training": ("⚙️ Data Runtun Waktu Pelatihan Model", "Fitur Faiman & Arrhenius Terrekayasa", training_data, False),
+        "open-meteo": ("Open-Meteo Reanalysis ERA5", "Resolusi ~0.1° (9 km)", om_data, False),
+        "nasa-power": ("NASA POWER (Langley Research Center)", "Resolusi ~0.5° (50 km)", nasa_data, False),
+        "bmkg": ("BMKG Data Terbuka Indonesia", "Resolusi ADM4, prakiraan 3-jam", bmkg_data, True),
+        "training": ("Data pelatihan model", "Fitur Faiman dan Arrhenius", training_data, False),
     }
 
     if tab == "all":
@@ -143,10 +140,10 @@ def render_charts_step() -> None:
                 _render_single_source_chart(title, badge, payload, active_params, is_discrete)
                 shown += 1
         if shown == 0:
-            st.warning("Tidak ada sumber data dengan baris valid.")
+            st.warning("Tidak ada sumber data dengan baris valid. Ambil ulang data pada Step 2.")
     else:
         title, badge, payload, is_discrete = sources_to_show[tab]
         if payload and payload.get("rows"):
             _render_single_source_chart(title, badge, payload, active_params, is_discrete)
         else:
-            st.warning(f"Dataset untuk **{title}** belum tersedia. Ambil data pada Step 2 atau latih model pada Step 4.")
+            st.warning(f"Dataset untuk {title} belum tersedia. Ambil data pada Step 2 atau latih model pada Step 4.")

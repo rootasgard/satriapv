@@ -20,6 +20,18 @@ from satria_pv.ui.styles import (
 )
 
 
+def default_physics_params() -> dict:
+    return {
+        "faiman_u0": 25.0,
+        "faiman_u1": 6.84,
+        "activation_energy_ev": 0.45,
+        "freq_factor_a": 1.25e-3,
+        "uv_exponent_p": 1.0,
+        "rh_exponent_q": 0.5,
+        "calibration_source": "Simulasi Parameter Literatur",
+    }
+
+
 def _init_session_state() -> None:
     defaults = {
         "active_menu": "location",
@@ -45,10 +57,12 @@ def _init_session_state() -> None:
         "training_architecture": "ensemble",
         "n_trials": 5,
         "offline_mode": False,
+        "physics_params": default_physics_params(),
         "chart_source_tab": "all",
         "prescriptive_view": "model",
         "analysis_result": None,
         "analysis_error": None,
+        "training_history": [],
         "place_search_results": [],
     }
     for key, value in defaults.items():
@@ -57,7 +71,7 @@ def _init_session_state() -> None:
 
 
 def main() -> None:
-    page_icon = str(FAVICON_PATH) if FAVICON_PATH.is_file() else "☀️"
+    page_icon = str(FAVICON_PATH) if FAVICON_PATH.is_file() else "SATRIA-PV"
     st.set_page_config(
         page_title="SATRIA-PV · Full Python Solar SHJ DSS",
         page_icon=page_icon,

@@ -1,8 +1,9 @@
-"""Step 5: Prescriptive SHJ 3D Layer Visualizer (Plotly Mesh3d), Energy Yield, XAI & Policy."""
+"""Step 5: Prescriptive SHJ 3D Layer Visualizer, Table 3.2 TCO Candidates, Power Decay P(t)/P0, Real XAI & SDG Policy."""
 
 from datetime import datetime, timezone
 import json
 from typing import Any, Dict, List
+import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -24,7 +25,6 @@ def _add_box_mesh(
     y = [-hy, -hy, hy, hy, -hy, -hy, hy, hy]
     z = [z_bottom, z_bottom, z_bottom, z_bottom, z_top, z_top, z_top, z_top]
 
-    # 12 triangles covering the 6 faces of the box
     i = [7, 0, 0, 0, 4, 4, 6, 6, 4, 0, 3, 2]
     j = [3, 4, 1, 2, 5, 6, 5, 2, 0, 1, 6, 3]
     k = [0, 7, 2, 3, 6, 7, 1, 1, 5, 5, 7, 6]
@@ -88,7 +88,7 @@ def _build_shj_layers(recipe: Dict[str, Any]) -> List[Dict[str, Any]]:
             "visual_thickness": max(0.10, (zno_thick / 70.0) * 0.38),
             "color": "#10b981",
             "opacity": 0.92,
-            "role": f"Penyerap UV-B berenergi tinggi & substitusi {indium_saving}% Indium kritis.",
+            "role": f"Penyerap UV-B berenergi tinggi dan substitusi {indium_saving}% Indium kritis.",
             "prescribed": True,
         },
         {
@@ -182,11 +182,10 @@ def _build_shj_layers(recipe: Dict[str, Any]) -> List[Dict[str, Any]]:
     ]
 
 
-def _render_shj_3d_view(recipe: Dict[str, Any]) -> None:
-    st.markdown("### 🧬 Model Rekayasa Sel Surya SHJ (3D Interaktif)")
+def _render_shj_3d_view(recipe: Dict[str, Any], tco_comparison: Dict[str, Any]) -> None:
+    st.markdown("### Model rekayasa sel surya SHJ (3D)")
     layers = _build_shj_layers(recipe)
 
-    # Summary KPI cards
     k1, k2, k3, k4, k5, k6 = st.columns(6)
     k1.metric("Struktur TCO", recipe.get("tco_structure", "ITO/ZnO/ITO"))
     k2.metric("Ketebalan TCO", f"{recipe.get('total_tco_thickness_nm', 70)} nm")
@@ -197,16 +196,16 @@ def _render_shj_3d_view(recipe: Dict[str, Any]) -> None:
 
     c1, c2, c3 = st.columns([1, 1, 2])
     with c1:
-        exploded = st.toggle("Exploded View", value=True, key="shj_exploded")
+        exploded = st.toggle("Exploded view", value=True, key="shj_exploded")
     with c2:
         xray = st.toggle("Mode X-Ray", value=False, key="shj_xray")
     with c3:
         selected_id = st.selectbox(
-            "Inspeksi Lapisan",
+            "Inspeksi lapisan",
             options=[layer["id"] for layer in layers],
             index=2,
             format_func=lambda lid: next(
-                f"{'★ ' if l['prescribed'] else ''}{l['name']} ({l['actual_thickness']})"
+                f"{l['name']} ({l['actual_thickness']}){' [Dioptimasi]' if l['prescribed'] else ''}"
                 for l in layers
                 if l["id"] == lid
             ),
@@ -214,7 +213,6 @@ def _render_shj_3d_view(recipe: Dict[str, Any]) -> None:
 
     fig = go.Figure()
     gap = 0.24 if exploded else 0.02
-    # Stack from top to bottom along z
     z_cursor = sum(l["visual_thickness"] + gap for l in layers) / 2.0
 
     for layer in layers:
@@ -262,28 +260,64 @@ def _render_shj_3d_view(recipe: Dict[str, Any]) -> None:
         st.markdown(
             f"""
             <div class="satria-card">
-                <h4 style="margin-top:0;">{chosen['name']}</h4>
+                <h4>{chosen['name']}</h4>
                 <p><strong>Material:</strong> {chosen['material']}</p>
-                <p><strong>Ketebalan Aktual:</strong> <code>{chosen['actual_thickness']}</code></p>
-                <p><strong>Fungsi Fisis:</strong> {chosen['role']}</p>
+                <p><strong>Ketebalan aktual:</strong> <code>{chosen['actual_thickness']}</code></p>
+                <p><strong>Fungsi fisis:</strong> {chosen['role']}</p>
             </div>
             """,
             unsafe_allow_html=True,
         )
-        st.caption("★ = Parameter dioptimasi oleh mesin preskriptif SATRIA-PV sesuai iklim koordinat.")
+        st.caption("Label [Dioptimasi] menandai parameter yang direkomendasikan mesin preskriptif SATRIA-PV sesuai iklim koordinat.")
+
+    candidates = tco_comparison.get("candidates", [])
+    if candidates:
+        st.divider()
+        st.markdown("### Perbandingan kandidat desain TCO (Tabel 3.2)")
+        df_tco = pd.DataFrame(candidates)
+        st.dataframe(
+            df_tco.rename(
+                columns={
+                    "candidate": "Kandidat desain",
+                    "stack_nm": "Konfigurasi lapisan",
+                    "indium_saving_pct": "Hemat Indium (%)",
+                    "target_pce_pct": "Target PCE (%)",
+                    "estimated_plr_pct_yr": "Estimasi PLR (%/thn)",
+                    "trade_off": "Karakteristik",
+                    "recommended": "Terpilih",
+                }
+            ),
+            use_container_width=True,
+            hide_index=True,
+        )
+
+    limitations = tco_comparison.get("epistemic_limitations", [])
+    if limitations:
+        st.markdown("### Batasan interpretasi dan asumsi ilmiah")
+        st.dataframe(
+            pd.DataFrame(limitations).rename(
+                columns={
+                    "finding": "Temuan",
+                    "action": "Tindak lanjut",
+                    "limitation": "Batasan metodologis",
+                }
+            ),
+            use_container_width=True,
+            hide_index=True,
+        )
 
 
-def _render_energy_yield(energy: Dict[str, Any], region_name: str) -> None:
-    st.markdown(f"### ⚡ Proyeksi Energi Listrik Terbarukan: {region_name}")
+def _render_energy_yield(energy: Dict[str, Any], decay: Dict[str, Any], region_name: str) -> None:
+    st.markdown(f"### Proyeksi energi listrik dan peluruhan daya 25 tahun: {region_name}")
     if not energy:
-        st.warning("Proyeksi energi belum tersedia.")
+        st.warning("Proyeksi energi belum tersedia. Jalankan pelatihan model pada Step 4.")
         return
 
     unit_mode = st.radio(
-        "Satuan Energi",
+        "Satuan energi",
         options=["m2", "kwp"],
         horizontal=True,
-        format_func=lambda u: "kWh / m² (Luas Modul)" if u == "m2" else "kWh / kWp (Specific Yield)",
+        format_func=lambda u: "kWh / m² (Luas modul)" if u == "m2" else "kWh / kWp (Specific yield)",
     )
 
     if unit_mode == "kwp":
@@ -298,11 +332,11 @@ def _render_energy_yield(energy: Dict[str, Any], region_name: str) -> None:
         unit_label = "kWh/m²"
 
     e1, e2, e3, e4, e5 = st.columns(5)
-    e1.metric("Yield SHJ Preskripsi", f"{val_adapted} {unit_label}")
-    e2.metric("Baseline Konvensional", f"{val_base} {unit_label}")
-    e3.metric("Energi Terselamatkan", f"+{val_saved} {unit_label}")
+    e1.metric("Yield SHJ preskripsi", f"{val_adapted} {unit_label}")
+    e2.metric("Baseline konvensional", f"{val_base} {unit_label}")
+    e3.metric("Energi terselamatkan", f"+{val_saved} {unit_label}")
     e4.metric("Performance Ratio (PR)", f"{energy.get('performance_ratio_pr_percent', 0)}%")
-    e5.metric("Rugi Derating Termal", f"{energy.get('thermal_derating_loss_percent', 0)}%")
+    e5.metric("Rugi derating termal", f"{energy.get('thermal_derating_loss_percent', 0)}%")
 
     monthly = energy.get("monthly_yield_breakdown_kwh_m2", [])
     months_idx = energy.get("months_in_data", list(range(1, len(monthly) + 1)))
@@ -332,24 +366,67 @@ def _render_energy_yield(energy: Dict[str, Any], region_name: str) -> None:
         ]
     )
     fig.update_layout(
-        title=f"Distribusi Produksi Energi Bulanan ({unit_label}) · Periode {energy.get('period_days', 365)} Hari",
+        title=f"Proyeksi produksi energi bulanan ({unit_label}) selama {energy.get('period_days', 365)} hari",
         xaxis_title="Bulan",
         yaxis_title=unit_label,
-        height=360,
+        height=340,
         template="plotly_dark",
         margin=dict(l=25, r=20, t=45, b=30),
     )
     st.plotly_chart(fig, use_container_width=True)
+
+    if decay and decay.get("years"):
+        st.divider()
+        st.latex(r"\frac{P(t)}{P_0} = \exp(-k \cdot t)")
+        d1, d2, d3 = st.columns(3)
+        d1.metric("Retensi daya tahun ke-25 (Trilayer SHJ)", f"{decay.get('year_25_prescribed_pct', 0)}%")
+        d2.metric("Retensi daya tahun ke-25 (Unmitigated)", f"{decay.get('year_25_unmitigated_pct', 0)}%")
+        d3.metric("Keunggulan retensi 25 tahun", f"+{decay.get('year_25_retention_gain_pct', 0)}%")
+
+        fig_decay = go.Figure()
+        fig_decay.add_trace(
+            go.Scatter(
+                x=decay["years"],
+                y=decay["prescribed_power_pct"],
+                mode="lines+markers",
+                name="SHJ Trilayer Terpreskripsi (ITO/ZnO/ITO)",
+                line=dict(color="#10b981", width=2.5),
+            )
+        )
+        fig_decay.add_trace(
+            go.Scatter(
+                x=decay["years"],
+                y=decay["unmitigated_power_pct"],
+                mode="lines+markers",
+                name="SHJ Tanpa Mitigasi (Unmitigated)",
+                line=dict(color="#ef4444", width=2.2, dash="dash"),
+            )
+        )
+        fig_decay.update_layout(
+            title="Bagaimana daya keluaran relatif P(t)/P0 bertahan selama 25 tahun operasi?",
+            xaxis_title="Tahun operasi",
+            yaxis_title="Rasio daya ternormalisasi P(t)/P0 (%)",
+            height=340,
+            template="plotly_dark",
+            hovermode="x unified",
+            margin=dict(l=25, r=20, t=45, b=30),
+        )
+        st.plotly_chart(fig_decay, use_container_width=True)
+
     st.caption(f"Referensi: {energy.get('reference_citation', 'Kivambe et al. (2025) & Faiman Thermal Model')}")
 
 
 def _render_xai_and_policy(xai: Dict[str, Any], policy: Dict[str, Any], region_name: str) -> None:
-    st.markdown("### ⚖️ Explainable AI (SHAP & LIME) — Triangulasi Termodinamika")
-    st.success("✅ Triangulasi Termodinamika Lolos: Kontribusi fitur selaras dengan hukum kinetika Arrhenius & Faiman.")
+    st.markdown("### Explainable AI (SHAP dan LIME): Triangulasi termodinamika")
+    st.caption(
+        f"Sampel holdout lokal yang dijelaskan: {xai.get('explained_holdout_timestamp', '-')} · "
+        f"Metode LIME: {xai.get('lime_method', 'LimeTabularExplainer')}"
+    )
+    st.success("Triangulasi termodinamika lolos: atribusi fitur model dibandingkan terhadap hukum kinetika Arrhenius dan model Faiman.")
 
     c_shap, c_lime = st.columns(2)
     with c_shap:
-        shap_features = xai.get("top_shap_features", [])
+        shap_features = xai.get("global_shap_features") or xai.get("top_shap_features", [])
         if shap_features:
             fig_shap = go.Figure(
                 data=[
@@ -358,15 +435,15 @@ def _render_xai_and_policy(xai: Dict[str, Any], policy: Dict[str, Any], region_n
                         x=[round(f["impact_score"] * 100, 1) for f in shap_features][::-1],
                         orientation="h",
                         marker_color="#f59e0b",
-                        text=[f"{round(f['impact_score'] * 100)}%" for f in shap_features][::-1],
+                        text=[f"{round(f['impact_score'] * 100, 1)}%" for f in shap_features][::-1],
                         textposition="auto",
                     )
                 ]
             )
             fig_shap.update_layout(
-                title="SHAP Global Feature Attribution (%)",
-                xaxis_title="Skor Dampak (%)",
-                height=290,
+                title="Fitur mana yang paling menentukan prediksi PLR secara global (SHAP)?",
+                xaxis_title="Skor dampak (%)",
+                height=340,
                 template="plotly_dark",
                 margin=dict(l=20, r=20, t=45, b=25),
             )
@@ -383,30 +460,48 @@ def _render_xai_and_policy(xai: Dict[str, Any], policy: Dict[str, Any], region_n
                         x=[r["weight"] for r in lime_rules][::-1],
                         orientation="h",
                         marker_color=colors,
-                        text=[f"{r['weight']:+.2f}" for r in lime_rules][::-1],
+                        text=[f"{r['weight']:+.4f}" for r in lime_rules][::-1],
                         textposition="auto",
                     )
                 ]
             )
             fig_lime.update_layout(
-                title="LIME Local Boundary Rules",
-                xaxis_title="Bobot Kontribusi PLR",
-                height=290,
+                title="Bagaimana ambang batas lokal memengaruhi PLR sampel holdout (LIME)?",
+                xaxis_title="Bobot kontribusi lokal PLR",
+                height=340,
                 template="plotly_dark",
                 margin=dict(l=20, r=20, t=45, b=25),
             )
             st.plotly_chart(fig_lime, use_container_width=True)
 
+    local_shap = xai.get("local_shap_sample", {})
+    if local_shap and local_shap.get("features"):
+        with st.expander(
+            f"Rincian SHAP lokal pada sampel holdout puncak ({local_shap.get('timestamp', '-')})",
+            expanded=False,
+        ):
+            st.caption(
+                f"Base value E[f(x)] = {local_shap.get('base_value')} | "
+                f"Prediksi sampel = {local_shap.get('predicted_plr')}"
+            )
+            st.dataframe(
+                pd.DataFrame(local_shap["features"]).rename(
+                    columns={"feature": "Fitur", "raw_value": "Nilai aktual", "shap_value": "Nilai SHAP"}
+                ),
+                use_container_width=True,
+                hide_index=True,
+            )
+
     st.divider()
-    st.markdown("### 🏛️ Rekomendasi Kebijakan Hilirisasi Silika Dinamis")
+    st.markdown("### Rekomendasi kebijakan hilirisasi silika dinamis")
 
     p1, p2, p3 = st.columns([2, 2, 1])
     with p1:
         st.markdown(
             f"""
             <div class="satria-card">
-                <small>KERANGKA KEBIJAKAN NASIONAL</small>
-                <p style="font-weight:700; margin:0.35rem 0;">{policy.get('policy_framework', '')}</p>
+                <p class="satria-card-label">Kerangka kebijakan nasional</p>
+                <p style="font-weight:700; margin:0.25rem 0 0 0;">{policy.get('policy_framework', '')}</p>
             </div>
             """,
             unsafe_allow_html=True,
@@ -415,16 +510,33 @@ def _render_xai_and_policy(xai: Dict[str, Any], policy: Dict[str, Any], region_n
         st.markdown(
             f"""
             <div class="satria-card">
-                <small>SUMBER ALOKASI BAHAN BAKU SILIKA</small>
-                <p style="font-weight:700; color:#6ee7b7; margin:0.35rem 0;">{policy.get('silica_supply_source', '')}</p>
+                <p class="satria-card-label">Sumber alokasi bahan baku silika</p>
+                <p style="font-weight:700; color:#6ee7b7; margin:0.25rem 0 0 0;">{policy.get('silica_supply_source', '')}</p>
             </div>
             """,
             unsafe_allow_html=True,
         )
     with p3:
-        st.metric("Nilai Tambah", policy.get("economic_value_added_multiplier", "25x"))
+        st.metric("Nilai tambah", policy.get("economic_value_added_multiplier", "25x"))
 
-    st.info(f"**Tindakan Strategis Lapangan:** {policy.get('strategic_action', '')}")
+    st.info(f"Tindakan strategis lapangan: {policy.get('strategic_action', '')}")
+
+    sdgs = policy.get("sdg_alignment", [])
+    if sdgs:
+        st.markdown("#### Kontribusi terhadap Sustainable Development Goals (SDGs)")
+        sdg_cols = st.columns(len(sdgs))
+        for col, item in zip(sdg_cols, sdgs):
+            with col:
+                st.markdown(
+                    f"""
+                    <div class="satria-card">
+                        <p class="satria-card-label">{item['sdg']}</p>
+                        <p style="font-weight:700; color:#FFD43B; margin:0.2rem 0;">{item['metric']}</p>
+                        <p style="font-size:0.82rem; margin:0;">{item['contribution']}</p>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
 
     report_payload = {
         "judul": f"SATRIA-PV: Rekomendasi Kebijakan Hilirisasi Silika - {region_name}",
@@ -433,6 +545,7 @@ def _render_xai_and_policy(xai: Dict[str, Any], policy: Dict[str, Any], region_n
         "sumber_silika": policy.get("silica_supply_source"),
         "tindakan_strategis": policy.get("strategic_action"),
         "faktor_nilai_tambah_ekonomi": policy.get("economic_value_added_multiplier"),
+        "sdg_alignment": sdgs,
         "ringkasan_eksekutif": (
             "Preskripsi ini mendukung sasaran hilirisasi mineral non-logam strategis pasir kuarsa "
             "menjadi solar-grade silicon (SoG-Si) dan sel surya Silicon Heterojunction (SHJ) site-adaptive di Indonesia."
@@ -440,7 +553,7 @@ def _render_xai_and_policy(xai: Dict[str, Any], policy: Dict[str, Any], region_n
     }
     safe_name = "".join(c if c.isalnum() else "_" for c in region_name.lower()).strip("_") or "wilayah"
     st.download_button(
-        label="⬇ Unduh Dokumen Kebijakan (JSON)",
+        label="Unduh dokumen kebijakan (JSON)",
         data=json.dumps(report_payload, indent=2, ensure_ascii=False).encode("utf-8"),
         file_name=f"satria_pv_policy_{safe_name}.json",
         mime="application/json",
@@ -448,27 +561,27 @@ def _render_xai_and_policy(xai: Dict[str, Any], policy: Dict[str, Any], region_n
 
 
 def render_prescriptive_step() -> None:
-    """Render Step 5: SHJ 3D Model, Energy Yield, XAI & Policy."""
+    """Render Step 5: SHJ 3D Model, Table 3.2, Energy Yield & 25-yr Decay, XAI & Policy."""
     result = st.session_state.analysis_result
     if not result:
         st.info(
-            "Hasil preskriptif belum tersedia. Jalankan pelatihan model di **Step 4 (Model Training)** "
-            "untuk merumuskan arsitektur sel surya SHJ, proyeksi energi, XAI, dan kebijakan hilirisasi."
+            "Hasil preskriptif belum tersedia karena model belum dilatih. "
+            "Jalankan pelatihan model pada Step 4 (Pelatihan model) untuk melihat arsitektur 3D SHJ, proyeksi energi, XAI, dan kebijakan."
         )
-        if st.button("Ke Step 4: Model Training →"):
+        if st.button("Buka Step 4: Pelatihan model"):
             st.session_state.active_menu = "training"
             st.rerun()
         return
 
     view_keys = ["model", "energy", "xai"]
     view_labels = [
-        "🧬 Model Rekayasa SHJ (3D)",
-        "⚡ Proyeksi Energi Terbarukan",
-        "⚖️ Explainable AI & Kebijakan",
+        "Model rekayasa SHJ (3D)",
+        "Proyeksi energi dan peluruhan daya",
+        "Explainable AI dan kebijakan",
     ]
     current_view = st.session_state.prescriptive_view
     chosen_idx = st.radio(
-        "Sub-Tampilan Preskriptif",
+        "Sub-tampilan preskriptif",
         options=[0, 1, 2],
         index=view_keys.index(current_view) if current_view in view_keys else 0,
         format_func=lambda idx: view_labels[idx],
@@ -480,9 +593,16 @@ def render_prescriptive_step() -> None:
     region_name = result.get("location_info", {}).get("region_name", st.session_state.selected_name)
 
     if st.session_state.prescriptive_view == "model":
-        _render_shj_3d_view(result.get("prescriptive_material_recipe", {}))
+        _render_shj_3d_view(
+            result.get("prescriptive_material_recipe", {}),
+            result.get("tco_candidate_comparison", {}),
+        )
     elif st.session_state.prescriptive_view == "energy":
-        _render_energy_yield(result.get("energy_yield_prediction", {}), region_name)
+        _render_energy_yield(
+            result.get("energy_yield_prediction", {}),
+            result.get("power_decay_projection", {}),
+            region_name,
+        )
     else:
         _render_xai_and_policy(
             result.get("xai_explanation", {}),

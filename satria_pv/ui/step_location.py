@@ -18,56 +18,54 @@ def _set_coordinate(lat: float, lon: float, name: str) -> None:
 
 def render_location_step() -> None:
     """Render Step 1: Geospatial coordinate picker and Indonesian silica hubs."""
-    st.subheader("🧭 Pilih Titik Lokasi Geospasial")
+    st.subheader("Pilih titik lokasi geospasial")
     st.caption(
-        "Klik langsung pada peta, cari nama kota/wilayah Indonesia, atau pilih preset sentra silika nasional."
+        "Klik peta, cari wilayah Indonesia, atau pilih salah satu stasiun preset sentra silika."
     )
 
-    # Preset site buttons
     preset_cols = st.columns(5)
     preset_items = list(INDONESIAN_REGIONS.items())[:5]
     for col, (key, meta) in zip(preset_cols, preset_items):
         with col:
-            if st.button(f"📌 {key}", key=f"preset_{key}", use_container_width=True):
+            if st.button(key, key=f"preset_{key}", use_container_width=True):
                 _set_coordinate(meta["latitude"], meta["longitude"], meta["region_name"])
                 st.rerun()
 
-    with st.expander("Lihat Semua Stasiun Preset Indonesia", expanded=False):
+    with st.expander("Semua stasiun preset Indonesia", expanded=False):
         all_cols = st.columns(3)
         for idx, (key, meta) in enumerate(INDONESIAN_REGIONS.items()):
             with all_cols[idx % 3]:
                 if st.button(
-                    f"{key} — {meta['silica_region'][:28]}...",
+                    f"{key}: {meta['silica_region'][:30]}",
                     key=f"preset_all_{key}",
                     use_container_width=True,
                 ):
                     _set_coordinate(meta["latitude"], meta["longitude"], meta["region_name"])
                     st.rerun()
 
-    # Nominatim search + Basemap toggle
     search_col, layer_col = st.columns([3, 1])
     with search_col:
         with st.form("nominatim_search_form", clear_on_submit=False):
             q_col, btn_col = st.columns([4, 1])
             with q_col:
                 query = st.text_input(
-                    "Cari Wilayah Indonesia (OpenStreetMap Nominatim)",
-                    placeholder="Contoh: Tuban, Kupang, Banyuwangi, IKN...",
+                    "Cari wilayah Indonesia (OpenStreetMap Nominatim)",
+                    placeholder="Contoh: Tuban, Kupang, Banyuwangi, Balikpapan",
                     label_visibility="collapsed",
                 )
             with btn_col:
-                submitted = st.form_submit_button("🔍 Cari", use_container_width=True)
+                submitted = st.form_submit_button("Cari", use_container_width=True)
             if submitted and query.strip():
                 try:
                     st.session_state.place_search_results = search_indonesian_places(query)
                     if not st.session_state.place_search_results:
-                        st.warning("Lokasi di Indonesia tidak ditemukan.")
+                        st.warning("Lokasi di Indonesia tidak ditemukan. Coba nama kota atau kabupaten lain.")
                 except Exception as exc:
                     st.error(f"Pencarian lokasi gagal: {exc}")
 
     with layer_col:
         basemap = st.radio(
-            "Lapisan Peta",
+            "Lapisan peta",
             options=["Standard", "Satellite"],
             horizontal=True,
             key="map_basemap",
@@ -80,7 +78,7 @@ def render_location_step() -> None:
             with res_cols[idx]:
                 short_name = item["display_name"].split(",")[0]
                 if st.button(
-                    f"📍 {short_name}",
+                    short_name,
                     key=f"search_res_{idx}",
                     help=item["display_name"],
                     use_container_width=True,
@@ -88,7 +86,6 @@ def render_location_step() -> None:
                     _set_coordinate(float(item["lat"]), float(item["lon"]), item["display_name"])
                     st.rerun()
 
-    # Build Folium Map
     lat = float(st.session_state.selected_lat)
     lon = float(st.session_state.selected_lon)
 
@@ -101,7 +98,6 @@ def render_location_step() -> None:
 
     fmap = folium.Map(location=[lat, lon], zoom_start=5, tiles=tiles, attr=attr)
 
-    # Preset markers
     for key, meta in INDONESIAN_REGIONS.items():
         folium.CircleMarker(
             location=[meta["latitude"], meta["longitude"]],
@@ -114,7 +110,6 @@ def render_location_step() -> None:
             tooltip=f"{key} ({meta['climate_profile']})",
         ).add_to(fmap)
 
-    # Optional GHI Heatmap Circle from active dataset
     active_ds = st.session_state.open_meteo_data or st.session_state.nasa_data
     if active_ds and active_ds.get("rows"):
         ghi_vals = [r["GHI"] for r in active_ds["rows"] if isinstance(r.get("GHI"), (int, float))]
@@ -130,11 +125,10 @@ def render_location_step() -> None:
                 tooltip=f"Rata-rata GHI: {avg_ghi:.1f} W/m²",
             ).add_to(fmap)
 
-    # Active location marker
     folium.Marker(
         location=[lat, lon],
         popup=f"<b>{st.session_state.selected_name}</b><br/>Lat: {lat:.4f}°, Lon: {lon:.4f}°",
-        tooltip=f"Titik Aktif: {st.session_state.selected_name}",
+        tooltip=f"Titik aktif: {st.session_state.selected_name}",
         icon=folium.Icon(color="orange", icon="sun", prefix="fa"),
     ).add_to(fmap)
 
@@ -159,6 +153,6 @@ def render_location_step() -> None:
 
     info_col1, info_col2 = st.columns([2, 1])
     with info_col1:
-        st.info(f"**Lokasi aktif:** {st.session_state.selected_name}")
+        st.info(f"Lokasi aktif: {st.session_state.selected_name}")
     with info_col2:
-        st.caption("Resolusi Grid NASA POWER / ERA5: ~0.5° × 0.5°")
+        st.caption("Resolusi grid NASA POWER / ERA5: ~0.5° × 0.5°")

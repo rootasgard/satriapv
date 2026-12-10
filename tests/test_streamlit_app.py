@@ -1,4 +1,4 @@
-"""Smoke tests for Streamlit 5-step Web UI using Streamlit AppTest."""
+"""Smoke and interaction tests for Streamlit 5-step Web UI using Streamlit AppTest."""
 
 from pathlib import Path
 from streamlit.testing.v1 import AppTest
@@ -7,13 +7,22 @@ from satria_pv.services.analysis_service import execute_full_analysis
 
 APP_PATH = str(Path(__file__).resolve().parents[1] / "streamlit_app.py")
 
+SAMPLE_TELEMETRY = {
+    "source": "Open-Meteo Archive",
+    "temporal_resolution": "daily",
+    "rows": [
+        {"timestamp": "2024-01-01", "GHI": 210.5, "Ta": 28.4, "RH": 78.0, "UV_B": 0.9, "wind_speed": 2.4},
+        {"timestamp": "2024-01-02", "GHI": 245.0, "Ta": 29.1, "RH": 74.0, "UV_B": 1.1, "wind_speed": 2.8},
+        {"timestamp": "2024-01-03", "GHI": 195.2, "Ta": 27.9, "RH": 81.0, "UV_B": 0.7, "wind_speed": 1.9},
+    ],
+}
+
 
 def test_streamlit_renders_all_five_steps_without_exception():
     at = AppTest.from_file(APP_PATH, default_timeout=30)
     at.run()
     assert not at.exception
 
-    # Pre-populate offline analysis result to verify Steps 3, 4, 5 rendering cleanly
     sample_result = execute_full_analysis(
         latitude=-10.1772,
         longitude=123.6070,
@@ -23,6 +32,7 @@ def test_streamlit_renders_all_five_steps_without_exception():
         offline_mode=True,
         n_trials=3,
     )
+    at.session_state["open_meteo_data"] = SAMPLE_TELEMETRY
     at.session_state["analysis_result"] = sample_result
 
     for step_id in ("data", "visualize", "training", "prescriptive"):
@@ -30,8 +40,42 @@ def test_streamlit_renders_all_five_steps_without_exception():
         at.run()
         assert not at.exception
 
+    # Verify Step 4 renders Table 3.1 benchmark + Faiman/Arrhenius dataframes
+    at.session_state["active_menu"] = "training"
+    at.run()
+    assert not at.exception
+    assert len(at.dataframe) >= 2
+
+    # Verify all 3 Step 5 subviews (3D+Table 3.2, Energy+25yr Decay, XAI+SDGs)
     for view in ("model", "energy", "xai"):
         at.session_state["active_menu"] = "prescriptive"
         at.session_state["prescriptive_view"] = view
         at.run()
         assert not at.exception
+
+
+def test_streamlit_repeated_dynamic_training_runs():
+    at = AppTest.from_file(APP_PATH, default_timeout=45)
+    at.session_state["active_menu"] = "training"
+    at.session_state["offline_mode"] = True
+    at.run()
+    assert not at.exception
+
+    # Run 1: click initial train button
+    train_buttons = [b for b in at.button if "Latih model ensemble" in b.label]
+    assert len(train_buttons) == 1
+    train_buttons[0].click()
+    at.run()
+    assert not at.exception
+    first_run_id = at.session_state["analysis_result"]["training_metrics"]["run_id"]
+    assert len(at.session_state["training_history"]) == 1
+
+    # Run 2: click "Latih ulang" button to verify repeated dynamic execution
+    retrain_buttons = [b for b in at.button if "Latih ulang" in b.label]
+    assert len(retrain_buttons) == 1
+    retrain_buttons[0].click()
+    at.run()
+    assert not at.exception
+    second_run_id = at.session_state["analysis_result"]["training_metrics"]["run_id"]
+    assert second_run_id != first_run_id
+    assert len(at.session_state["training_history"]) == 2

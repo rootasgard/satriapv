@@ -28,7 +28,7 @@ def test_api_bmkg_coordinate_validation():
     assert res.status_code == 422
 
 
-def test_api_analyze_offline():
+def test_api_analyze_offline_with_custom_physics_params():
     res = client.post(
         "/api/analyze",
         json={
@@ -39,6 +39,14 @@ def test_api_analyze_offline():
             "end_date": "2024-02-20",
             "offline_mode": True,
             "n_trials": 3,
+            "physics_params": {
+                "faiman_u0": 26.0,
+                "faiman_u1": 7.0,
+                "activation_energy_ev": 0.48,
+                "uv_exponent_p": 1.1,
+                "rh_exponent_q": 0.6,
+                "calibration_source": "Kalibrasi Uji Parameter Kustom",
+            },
         },
     )
     assert res.status_code == 200
@@ -46,6 +54,10 @@ def test_api_analyze_offline():
     assert data["location_info"]["region_name"] == "Tuban, Jawa Timur"
     assert "Tuban" in data["dynamic_policy_recommendation"]["silica_supply_source"]
     assert data["energy_yield_prediction"]["annual_energy_yield_kwh_m2"] > 0
+    assert len(data["training_metrics"]["model_comparison_table"]) == 5
+    assert data["xai_explanation"]["lime_method"] == "LimeTabularExplainer"
+    assert data["physics_provenance"]["physics_params"]["faiman_u0"] == 26.0
+    assert len(data["tco_candidate_comparison"]["candidates"]) == 4
 
 
 def test_api_data_validation():
