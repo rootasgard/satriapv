@@ -1,9 +1,7 @@
-"""Shared UI constants, Pythonic styling, and header/footer components for SATRIA-PV."""
+"""Shared UI constants, Pythonic styling, and footer component for SATRIA-PV."""
 
-import base64
 from pathlib import Path
-import sys
-from typing import Dict, Optional
+from typing import Dict
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -148,7 +146,7 @@ def inject_custom_css() -> None:
         }
 
         .block-container {
-            padding-top: 1.2rem;
+            padding-top: 2rem;
             padding-bottom: 2.5rem;
             max-width: 1460px;
         }
@@ -261,151 +259,6 @@ def inject_custom_css() -> None:
             }
         }
 
-        /* SATRIA-PV App Shell Header */
-        .satria-shell {
-            background: linear-gradient(135deg, #1B2336 0%, #162033 100%);
-            border: 1px solid var(--satria-border);
-            border-top: 3px solid var(--satria-accent);
-            border-radius: 10px;
-            padding: 1rem 1.25rem 0.85rem 1.25rem;
-            margin-bottom: 1.1rem;
-        }
-        .satria-shell-top {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 1rem;
-        }
-        .satria-brand {
-            display: flex;
-            align-items: center;
-            gap: 0.95rem;
-        }
-        .satria-brand img {
-            width: 44px;
-            height: 44px;
-            object-fit: contain;
-            border-radius: 8px;
-            background: #F8FAFC;
-            padding: 3px;
-            border: 1px solid var(--satria-border-strong);
-            flex-shrink: 0;
-        }
-        .satria-title-row {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: baseline;
-            gap: 0.65rem;
-        }
-        .satria-h1 {
-            font-family: 'Fira Code', monospace !important;
-            font-size: 1.4rem !important;
-            font-weight: 700 !important;
-            letter-spacing: 0.04em !important;
-            color: var(--satria-fg) !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            border: none !important;
-            line-height: 1.2 !important;
-        }
-        .satria-tag {
-            font-family: 'Fira Code', monospace;
-            font-size: 0.7rem;
-            font-weight: 600;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-            color: #22C55E;
-            background: rgba(34, 197, 94, 0.12);
-            border: 1px solid rgba(34, 197, 94, 0.35);
-            border-radius: 4px;
-            padding: 0.12rem 0.45rem;
-        }
-        .satria-subtitle {
-            font-size: 0.84rem;
-            color: var(--satria-muted-fg);
-            margin: 0.25rem 0 0 0;
-        }
-        .satria-telemetry-strip {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 1.15rem;
-            font-size: 0.8rem;
-            color: var(--satria-fg);
-            border-left: 1px solid var(--satria-border);
-            padding-left: 1.15rem;
-        }
-        .satria-kv-label {
-            display: block;
-            font-size: 0.68rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: var(--satria-muted-fg);
-        }
-        .satria-kv-val {
-            font-family: 'Fira Code', monospace;
-            font-variant-numeric: tabular-nums;
-            font-weight: 600;
-            color: var(--satria-fg);
-            font-size: 0.82rem;
-        }
-        .satria-stepper {
-            display: grid;
-            grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 0.5rem;
-            margin-top: 0.9rem;
-            padding-top: 0.75rem;
-            border-top: 1px solid var(--satria-border);
-        }
-        .satria-step-pill {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.4rem;
-            padding: 0.42rem 0.65rem;
-            border-radius: 6px;
-            border: 1px solid var(--satria-border);
-            background-color: var(--satria-bg);
-            font-size: 0.76rem;
-            color: var(--satria-muted-fg);
-        }
-        .satria-step-pill.is-done {
-            border-color: rgba(34, 197, 94, 0.45);
-            color: #E2E8F0;
-        }
-        .satria-step-pill.is-active {
-            border-color: var(--satria-accent);
-            background-color: rgba(34, 197, 94, 0.12);
-            color: var(--satria-fg);
-            font-weight: 600;
-        }
-        .satria-step-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 999px;
-            background-color: var(--satria-border-strong);
-            flex-shrink: 0;
-        }
-        .satria-step-pill.is-done .satria-step-dot {
-            background-color: #38BDF8;
-        }
-        .satria-step-pill.is-active .satria-step-dot {
-            background-color: var(--satria-accent);
-        }
-        @media (max-width: 900px) {
-            .satria-telemetry-strip {
-                border-left: none;
-                padding-left: 0;
-                border-top: 1px solid var(--satria-border);
-                padding-top: 0.65rem;
-                width: 100%;
-            }
-            .satria-stepper {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-        }
-
         .satria-card {
             padding: 1rem 1.15rem;
             border-radius: 8px;
@@ -440,83 +293,6 @@ def inject_custom_css() -> None:
             color: var(--satria-muted-fg);
         }
         </style>
-        """,
-        unsafe_allow_html=True,
-    )
-
-
-def _logo_data_uri() -> str:
-    if LOGO_PATH.is_file():
-        encoded = base64.b64encode(LOGO_PATH.read_bytes()).decode("ascii")
-        return f"data:image/png;base64,{encoded}"
-    return ""
-
-
-def render_header(
-    selected_name: str,
-    selected_lat: float,
-    selected_lon: float,
-    active_step: str = "location",
-    step_status: Optional[Dict[str, bool]] = None,
-    source_mode: str = "",
-) -> None:
-    """Render structured OLED Dark Mode App Shell header with semantic H1, coordinates, and 5-step progress."""
-    logo_uri = _logo_data_uri()
-    logo_html = f'<img src="{logo_uri}" width="44" height="44" alt="Logo SATRIA-PV" />' if logo_uri else ""
-    py_ver = f"{sys.version_info.major}.{sys.version_info.minor}"
-    status_map = step_status or {}
-
-    step_pills_html = []
-    for step in WORKFLOW_STEPS:
-        sid = step["id"]
-        classes = ["satria-step-pill"]
-        if sid == active_step:
-            classes.append("is-active")
-        elif status_map.get(sid):
-            classes.append("is-done")
-        step_pills_html.append(
-            f'<div class="{" ".join(classes)}">'
-            f'<span>{step["label"]}</span>'
-            f'<span class="satria-step-dot"></span>'
-            f"</div>"
-        )
-
-    runtime_badge = source_mode if source_mode else f"Python {py_ver} · Streamlit + FastAPI"
-    st.markdown(
-        f"""
-        <header class="satria-shell">
-            <div class="satria-shell-top">
-                <div class="satria-brand">
-                    {logo_html}
-                    <div>
-                        <div class="satria-title-row">
-                            <h1 class="satria-h1">SATRIA-PV</h1>
-                            <span class="satria-tag">SHJ Prescriptive DSS</span>
-                        </div>
-                        <p class="satria-subtitle">
-                            Site-Adaptive Tropical Resilient Intelligent Architecture for Photovoltaics · Kepmen ESDM 296K/2023
-                        </p>
-                    </div>
-                </div>
-                <div class="satria-telemetry-strip">
-                    <div>
-                        <span class="satria-kv-label">Lokasi Kajian</span>
-                        <span class="satria-kv-val">{selected_name}</span>
-                    </div>
-                    <div>
-                        <span class="satria-kv-label">Koordinat</span>
-                        <span class="satria-kv-val">{selected_lat:.4f}°, {selected_lon:.4f}°</span>
-                    </div>
-                    <div>
-                        <span class="satria-kv-label">Runtime</span>
-                        <span class="satria-kv-val">{runtime_badge}</span>
-                    </div>
-                </div>
-            </div>
-            <div class="satria-stepper">
-                {"".join(step_pills_html)}
-            </div>
-        </header>
         """,
         unsafe_allow_html=True,
     )
