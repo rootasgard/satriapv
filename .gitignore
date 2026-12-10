@@ -1,15 +1,5 @@
 __pycache__/
 *.py[cod]
-*$py.class
-*.egg-info/
-.eggs/
-build/
-dist/
-.pytest_cache/
-.venv/
-venv/
-.env
-.ipynb_checkpoints/
-/config.py
-/prd_ai_agent_task_breakdown.md
-PROPOSAL TESIS.docx
+frontend/.next/
+frontend/out/
+node_modules/
