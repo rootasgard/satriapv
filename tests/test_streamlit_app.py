@@ -1,9 +1,12 @@
 """Smoke and interaction tests for Streamlit 5-step Web UI using Streamlit AppTest."""
 
 from pathlib import Path
+import plotly.graph_objects as go
 from streamlit.testing.v1 import AppTest
 
 from satria_pv.services.analysis_service import execute_full_analysis
+from satria_pv.ui.step_training import _format_arrhenius_equation
+from satria_pv.ui.styles import apply_chart_theme
 
 APP_PATH = str(Path(__file__).resolve().parents[1] / "streamlit_app.py")
 
@@ -16,6 +19,48 @@ SAMPLE_TELEMETRY = {
         {"timestamp": "2024-01-03", "GHI": 195.2, "Ta": 27.9, "RH": 81.0, "UV_B": 0.7, "wind_speed": 1.9},
     ],
 }
+
+
+def test_chart_theme_uses_compact_left_aligned_titles():
+    fig = apply_chart_theme(go.Figure(), title="Yield energi bulanan")
+
+    assert fig.layout.title.text == "Yield energi bulanan"
+    assert fig.layout.title.xanchor == "left"
+    assert fig.layout.margin.t == 54
+
+
+def test_chart_theme_supports_light_mode():
+    fig = apply_chart_theme(go.Figure(), title="Distribusi sampel", light_mode=True)
+
+    assert fig.layout.plot_bgcolor == "rgba(248, 250, 252, 0.9)"
+    assert fig.layout.title.font.color == "#0F172A"
+
+
+def test_arrhenius_equation_escapes_percent_in_text():
+    equation = _format_arrhenius_equation(0.45, 1.25e7, 1.0, 0.5)
+
+    assert r"\text{\%/thn}" in equation
+
+
+def test_sidebar_theme_toggle_updates_session_state():
+    at = AppTest.from_file(APP_PATH, default_timeout=30)
+    at.run()
+
+    assert not at.exception
+    assert len(at.toggle) == 1
+    at.toggle[0].set_value(True).run()
+
+    assert not at.exception
+    assert at.session_state["light_theme_enabled"] is True
+
+
+def test_prescriptive_view_selector_is_not_duplicated_in_sidebar():
+    at = AppTest.from_file(APP_PATH, default_timeout=30)
+    at.session_state["active_menu"] = "prescriptive"
+    at.run()
+
+    assert not at.exception
+    assert not any(selectbox.label == "Panel aktif" for selectbox in at.selectbox)
 
 
 def test_streamlit_renders_all_five_steps_without_exception():

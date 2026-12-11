@@ -3,13 +3,21 @@
 from typing import Callable
 import streamlit as st
 
-from satria_pv.ui.styles import PARAM_CONFIGS, WORKFLOW_STEPS
+from satria_pv.ui.styles import LOGO_PATH, PARAM_CONFIGS, WORKFLOW_STEPS
 
 
 def render_sidebar(on_trigger_training: Callable[[], None]) -> str:
     """Render 5-step engineering workflow sidebar and return active step id."""
     with st.sidebar:
-        st.markdown("## Alur kerja SATRIA-PV")
+        if LOGO_PATH.is_file():
+            st.image(str(LOGO_PATH), width=88)
+        st.markdown("### SATRIA-PV")
+        st.caption("Alur kerja analisis")
+        st.toggle(
+            "Tema terang",
+            key="light_theme_enabled",
+            help="Aktifkan tema terang; nonaktifkan untuk kembali ke tema gelap.",
+        )
 
         step_status = {
             "location": bool(st.session_state.selected_lat and st.session_state.selected_lon),
@@ -198,18 +206,6 @@ def render_sidebar(on_trigger_training: Callable[[], None]) -> str:
                 on_trigger_training()
 
         elif selected_step == "prescriptive":
-            st.markdown("#### Tampilan preskriptif")
-            view_options = {
-                "model": "Model rekayasa SHJ (3D)",
-                "energy": "Proyeksi energi dan peluruhan daya",
-                "xai": "Explainable AI dan kebijakan",
-            }
-            st.session_state.prescriptive_view = st.selectbox(
-                "Panel aktif",
-                options=list(view_options.keys()),
-                index=list(view_options.keys()).index(st.session_state.prescriptive_view),
-                format_func=lambda k: view_options[k],
-            )
             if st.button("Perbarui preskripsi", width="stretch"):
                 on_trigger_training()
 

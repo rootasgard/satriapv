@@ -34,6 +34,7 @@ def default_physics_params() -> dict:
 def _init_session_state() -> None:
     defaults = {
         "active_menu": "location",
+        "light_theme_enabled": False,
         "selected_lat": -10.1772,
         "selected_lon": 123.6070,
         "selected_name": "Kupang, Nusa Tenggara Timur",

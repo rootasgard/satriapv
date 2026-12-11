@@ -1,7 +1,7 @@
 """Shared UI constants, Pythonic styling, and footer component for SATRIA-PV."""
 
 from pathlib import Path
-from typing import Dict
+from typing import Dict, Optional
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -76,40 +76,74 @@ WORKFLOW_STEPS = [
 ]
 
 
-def apply_chart_theme(fig: go.Figure, title: str = "", height: int = 350) -> go.Figure:
-    """Apply OLED dark engineering surface styling and tabular numerals to Plotly figures."""
+def apply_chart_theme(
+    fig: go.Figure,
+    title: str = "",
+    height: int = 350,
+    light_mode: Optional[bool] = None,
+) -> go.Figure:
+    """Apply the active engineering chart theme and tabular numerals to Plotly figures."""
+    if light_mode is None:
+        light_mode = bool(st.session_state.get("light_theme_enabled", False))
+    palette = {
+        "template": "plotly_white" if light_mode else "plotly_dark",
+        "plot": "rgba(248, 250, 252, 0.9)" if light_mode else "rgba(15, 23, 42, 0.55)",
+        "fg": "#334155" if light_mode else "#E2E8F0",
+        "title": "#0F172A" if light_mode else "#F8FAFC",
+        "muted": "#64748B" if light_mode else "#94A3B8",
+        "grid": "rgba(100, 116, 139, 0.18)" if light_mode else "rgba(148, 163, 184, 0.14)",
+        "axis": "#CBD5E1" if light_mode else "#334155",
+        "hover_bg": "#FFFFFF" if light_mode else "#1B2336",
+        "hover_border": "#CBD5E1" if light_mode else "#475569",
+    }
     fig.update_layout(
-        title=dict(text=title, font=dict(size=14, family="Fira Sans, sans-serif", color="#F8FAFC")) if title else None,
+        title=(
+            dict(
+                text=title,
+                x=0.01,
+                xanchor="left",
+                y=0.98,
+                yanchor="top",
+                font=dict(size=15, family="Fira Sans, sans-serif", color=palette["title"]),
+            )
+            if title
+            else None
+        ),
         height=height,
-        template="plotly_dark",
+        template=palette["template"],
         paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(15, 23, 42, 0.55)",
-        font=dict(size=12, family="Fira Sans, sans-serif", color="#E2E8F0"),
+        plot_bgcolor=palette["plot"],
+        font=dict(size=12, family="Fira Sans, sans-serif", color=palette["fg"]),
         hoverlabel=dict(
-            bgcolor="#1B2336",
-            bordercolor="#475569",
-            font=dict(family="Fira Code, monospace", size=12, color="#F8FAFC"),
+            bgcolor=palette["hover_bg"],
+            bordercolor=palette["hover_border"],
+            font=dict(
+                family="Fira Code, monospace",
+                size=12,
+                color=palette["title"],
+            ),
         ),
         hovermode="x unified" if not fig.layout.hovermode else fig.layout.hovermode,
-        margin=dict(l=24, r=20, t=46 if title else 28, b=30),
+        margin=dict(l=24, r=20, t=54 if title else 28, b=30),
     )
     fig.update_xaxes(
-        gridcolor="rgba(148, 163, 184, 0.14)",
-        zerolinecolor="rgba(148, 163, 184, 0.24)",
-        linecolor="#334155",
-        tickfont=dict(family="Fira Code, monospace", size=11, color="#94A3B8"),
+        gridcolor=palette["grid"],
+        zerolinecolor=palette["grid"],
+        linecolor=palette["axis"],
+        tickfont=dict(family="Fira Code, monospace", size=11, color=palette["muted"]),
     )
     fig.update_yaxes(
-        gridcolor="rgba(148, 163, 184, 0.14)",
-        zerolinecolor="rgba(148, 163, 184, 0.24)",
-        linecolor="#334155",
-        tickfont=dict(family="Fira Code, monospace", size=11, color="#94A3B8"),
+        gridcolor=palette["grid"],
+        zerolinecolor=palette["grid"],
+        linecolor=palette["axis"],
+        tickfont=dict(family="Fira Code, monospace", size=11, color=palette["muted"]),
     )
     return fig
 
 
 def inject_custom_css() -> None:
-    """Inject Fira Sans / Fira Code typography, OLED dark tokens, focus rings, and app-shell CSS."""
+    """Inject typography, active theme tokens, focus rings, and app-shell CSS."""
+    light_mode = bool(st.session_state.get("light_theme_enabled", False))
     st.markdown(
         """
         <style>
@@ -120,12 +154,15 @@ def inject_custom_css() -> None:
             --satria-card: #1B2336;
             --satria-elevated: #1E293B;
             --satria-muted: #272F42;
-            --satria-border: #334155;
-            --satria-border-strong: #475569;
+            --satria-border: #475569;
+            --satria-border-strong: #64748b;
             --satria-accent: #22C55E;
             --satria-accent-hover: #16A34A;
             --satria-fg: #F8FAFC;
             --satria-muted-fg: #94A3B8;
+            --satria-header: rgba(15, 23, 42, 0.72);
+            --satria-card-muted: #CBD5E1;
+            --satria-plot: rgba(27, 35, 54, 0.42);
         }
 
         html, body, [data-testid="stAppViewContainer"] {
@@ -135,7 +172,7 @@ def inject_custom_css() -> None:
         }
 
         [data-testid="stHeader"] {
-            background-color: rgba(15, 23, 42, 0.72);
+            background-color: var(--satria-header);
             backdrop-filter: blur(8px);
             height: 2.75rem;
         }
@@ -146,9 +183,17 @@ def inject_custom_css() -> None:
         }
 
         .block-container {
-            padding-top: 2rem;
-            padding-bottom: 2.5rem;
-            max-width: 1460px;
+            padding: 2rem clamp(1.25rem, 3vw, 2.5rem) 2.5rem;
+            max-width: 1440px;
+        }
+
+        [data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
+            gap: 0.75rem;
+        }
+
+        [data-testid="stSidebar"] img {
+            display: block;
+            margin: 0.25rem auto 0.5rem;
         }
 
         h1, h2, h3, h4 {
@@ -156,19 +201,26 @@ def inject_custom_css() -> None:
             letter-spacing: -0.015em;
             color: var(--satria-fg);
         }
+        h1 {
+            font-size: clamp(1.8rem, 2.4vw, 2.35rem);
+            font-weight: 700;
+            line-height: 1.18;
+            margin-bottom: 0.45rem;
+        }
         h2 {
             font-size: 1.35rem;
             font-weight: 700;
-            margin-top: 0.85rem;
-            margin-bottom: 0.35rem;
-            padding-bottom: 0.4rem;
-            border-bottom: 1px solid var(--satria-border);
+            line-height: 1.3;
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+            padding-bottom: 0.55rem;
+            border-bottom: 1px solid rgba(71, 85, 105, 0.65);
         }
         h3 {
             font-size: 1.1rem;
             font-weight: 600;
-            margin-top: 1.15rem;
-            margin-bottom: 0.4rem;
+            margin-top: 1.25rem;
+            margin-bottom: 0.5rem;
         }
         h4 {
             font-size: 0.96rem;
@@ -191,8 +243,9 @@ def inject_custom_css() -> None:
         [data-testid="stMetric"] {
             background-color: var(--satria-card);
             border: 1px solid var(--satria-border);
-            border-radius: 8px;
-            padding: 0.8rem 0.95rem;
+            border-radius: 10px;
+            padding: 0.9rem 1rem;
+            min-height: 5.2rem;
         }
         [data-testid="stMetricLabel"] {
             color: var(--satria-muted-fg);
@@ -211,7 +264,16 @@ def inject_custom_css() -> None:
         [role="radiogroup"] label,
         [data-testid="stCheckbox"] label {
             cursor: pointer;
-            transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+            transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease, transform 180ms ease;
+        }
+        button {
+            border-radius: 8px !important;
+        }
+        button:hover {
+            transform: translateY(-1px);
+        }
+        button:active {
+            transform: translateY(0);
         }
 
         button[kind="primary"] {
@@ -242,6 +304,20 @@ def inject_custom_css() -> None:
             border-bottom: 2px solid var(--satria-accent);
         }
 
+        [data-testid="stPlotlyChart"] {
+            overflow: hidden;
+            border: 1px solid rgba(71, 85, 105, 0.55);
+            border-radius: 10px;
+            background: var(--satria-plot);
+            padding: 0.25rem;
+        }
+
+        [data-testid="stDataFrame"] {
+            border: 1px solid rgba(71, 85, 105, 0.55);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
         button:focus-visible,
         input:focus-visible,
         select:focus-visible,
@@ -260,8 +336,8 @@ def inject_custom_css() -> None:
         }
 
         .satria-card {
-            padding: 1rem 1.15rem;
-            border-radius: 8px;
+            padding: 1.1rem 1.2rem;
+            border-radius: 10px;
             border: 1px solid var(--satria-border);
             background-color: var(--satria-card);
             color: var(--satria-fg);
@@ -273,7 +349,7 @@ def inject_custom_css() -> None:
             color: var(--satria-fg);
         }
         .satria-card p, .satria-card li {
-            color: #CBD5E1;
+            color: var(--satria-card-muted);
         }
         .satria-card-label {
             font-size: 0.76rem;
@@ -292,10 +368,115 @@ def inject_custom_css() -> None:
             font-size: 0.76rem;
             color: var(--satria-muted-fg);
         }
+
+        @media (max-width: 768px) {
+            .block-container {
+                padding: 1.25rem 1rem 2rem;
+            }
+            h2 {
+                font-size: 1.2rem;
+            }
+            [data-testid="stMetric"] {
+                padding: 0.75rem;
+            }
+        }
         </style>
         """,
         unsafe_allow_html=True,
     )
+    if light_mode:
+        st.markdown(
+            """
+            <style>
+            :root {
+                --satria-bg: #F8FAFC;
+                --satria-card: #FFFFFF;
+                --satria-elevated: #F1F5F9;
+                --satria-muted: #E2E8F0;
+                --satria-border: #CBD5E1;
+                --satria-border-strong: #94A3B8;
+                --satria-accent: #16A34A;
+                --satria-accent-hover: #15803D;
+                --satria-fg: #0F172A;
+                --satria-muted-fg: #64748B;
+                --satria-header: rgba(248, 250, 252, 0.88);
+                --satria-card-muted: #475569;
+                --satria-plot: rgba(255, 255, 255, 0.72);
+            }
+            .stApp,
+            [data-testid="stAppViewContainer"],
+            html, body {
+                background-color: var(--satria-bg);
+                color: var(--satria-fg);
+            }
+            [data-testid="stSidebar"] {
+                background-color: var(--satria-card);
+                color: var(--satria-fg) !important;
+            }
+            [data-testid="stSidebar"] h1,
+            [data-testid="stSidebar"] h2,
+            [data-testid="stSidebar"] h3,
+            [data-testid="stSidebar"] h4,
+            [data-testid="stSidebar"] p,
+            [data-testid="stSidebar"] label,
+            [data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+            [data-testid="stSidebar"] [data-testid="stWidgetLabel"] {
+                color: var(--satria-fg) !important;
+            }
+            [data-testid="stButton"] button[data-testid^="stBaseButton-"] {
+                background-color: var(--satria-card) !important;
+                color: var(--satria-fg) !important;
+                border: 1px solid var(--satria-border) !important;
+            }
+            [data-testid="stButton"] button[data-testid^="stBaseButton-"] p {
+                color: var(--satria-fg) !important;
+            }
+            [data-testid="stNumberInputContainer"],
+            [data-testid="stTextInputRootElement"],
+            [data-testid="stDateInput"] [data-baseweb],
+            [data-testid="stSelectbox"] [data-baseweb="select"] > div {
+                background-color: var(--satria-card) !important;
+                border-color: var(--satria-border) !important;
+            }
+            [data-testid="stNumberInputField"],
+            [data-testid="stTextInputField"],
+            [data-testid="stDateInput"] input,
+            [data-testid="stSelectbox"] input {
+                color: var(--satria-fg) !important;
+                caret-color: var(--satria-fg);
+            }
+            [data-testid="stTextInputField"]::placeholder {
+                color: var(--satria-muted-fg) !important;
+                opacity: 1;
+            }
+            [data-testid="stAlertContainer"] {
+                background-color: var(--satria-elevated) !important;
+                border: 1px solid var(--satria-border);
+                color: var(--satria-fg) !important;
+            }
+            [data-testid="stAlertContainer"] p {
+                color: var(--satria-fg) !important;
+            }
+            [data-testid="stMetricValue"] {
+                color: var(--satria-fg);
+            }
+            [data-testid="stMetricLabel"] {
+                color: var(--satria-muted-fg);
+            }
+            [data-testid="stPlotlyChart"] {
+                border-color: var(--satria-border);
+            }
+            [data-baseweb="select"] > div,
+            [data-baseweb="input"] > div,
+            [data-baseweb="textarea"] {
+                background-color: var(--satria-card);
+                color: var(--satria-fg);
+                border-color: var(--satria-border);
+            }
+            </style>
+            """,
+            unsafe_allow_html=True,
+        )
 
 
 def render_footer() -> None:

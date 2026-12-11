@@ -367,9 +367,8 @@ def _render_energy_yield(energy: Dict[str, Any], decay: Dict[str, Any], region_n
             )
         ]
     )
-    apply_chart_theme(fig, height=340)
+    apply_chart_theme(fig, title="Yield energi bulanan", height=340)
     fig.update_layout(
-        title=f"Proyeksi produksi energi bulanan ({unit_label}) selama {energy.get('period_days', 365)} hari",
         xaxis_title="Bulan",
         yaxis_title=unit_label,
     )
@@ -402,9 +401,8 @@ def _render_energy_yield(energy: Dict[str, Any], decay: Dict[str, Any], region_n
                 line=dict(color="#ef4444", width=2.2, dash="dash"),
             )
         )
-        apply_chart_theme(fig_decay, height=340)
+        apply_chart_theme(fig_decay, title="Retensi daya SHJ 25 tahun", height=340)
         fig_decay.update_layout(
-            title="Bagaimana daya keluaran relatif P(t)/P0 bertahan selama 25 tahun operasi?",
             xaxis_title="Tahun operasi",
             yaxis_title="Rasio daya ternormalisasi P(t)/P0 (%)",
         )
@@ -437,9 +435,8 @@ def _render_xai_and_policy(xai: Dict[str, Any], policy: Dict[str, Any], region_n
                     )
                 ]
             )
-            apply_chart_theme(fig_shap, height=340)
+            apply_chart_theme(fig_shap, title="Kontribusi global fitur (SHAP)", height=340)
             fig_shap.update_layout(
-                title="Fitur mana yang paling menentukan prediksi PLR secara global (SHAP)?",
                 xaxis_title="Skor dampak (%)",
             )
             st.plotly_chart(fig_shap, width="stretch")
@@ -460,9 +457,8 @@ def _render_xai_and_policy(xai: Dict[str, Any], policy: Dict[str, Any], region_n
                     )
                 ]
             )
-            apply_chart_theme(fig_lime, height=340)
+            apply_chart_theme(fig_lime, title="Kontribusi lokal fitur (LIME)", height=340)
             fig_lime.update_layout(
-                title="Bagaimana ambang batas lokal memengaruhi PLR sampel holdout (LIME)?",
                 xaxis_title="Bobot kontribusi lokal PLR",
             )
             st.plotly_chart(fig_lime, width="stretch")

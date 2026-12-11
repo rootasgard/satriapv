@@ -10,6 +10,14 @@ from satria_pv.services.analysis_service import execute_full_analysis
 from satria_pv.ui.styles import apply_chart_theme
 
 
+def _format_arrhenius_equation(ea: float, a_val: float, p_exp: float, q_exp: float) -> str:
+    return (
+        rf"k = A \cdot (D_{{UV}})^{{{p_exp}}} \cdot (RH_{{eff}})^{{{q_exp}}} "
+        rf"\cdot \exp\left(\frac{{-E_a}}{{k_B \cdot (T_m + 273.15)}}\right) "
+        rf"\quad (E_a = {ea}\ \text{{eV}},\ A = {a_val:.2e}\ \text{{\%/thn}})"
+    )
+
+
 def run_training_pipeline() -> None:
     """Execute end-to-end ML training & prescriptive material generation."""
     arch = st.session_state.training_architecture
@@ -80,7 +88,7 @@ def _render_model_benchmark_table(metrics: dict) -> None:
     if not table_rows:
         return
 
-    st.markdown("### Perbandingan performa model pada holdout kronologis 30% (Tabel 3.1)")
+    st.markdown("### Perbandingan performa model pada holdout kronologis 30%")
     split_info = metrics.get("split_protocol", {})
     st.caption(
         f"Partisi bebas data leakage: Inner Train {split_info.get('inner_train_rows', 0)} baris, "
@@ -116,8 +124,8 @@ def _render_model_benchmark_table(metrics: dict) -> None:
                 )
             ]
         )
-        apply_chart_theme(fig_cmp, title="Model mana yang memiliki RMSE terendah pada holdout 30%?", height=290)
-        fig_cmp.update_layout(yaxis_title="RMSE (%/tahun)", margin=dict(l=20, r=20, t=45, b=35))
+        apply_chart_theme(fig_cmp, title="RMSE model — holdout 30%", height=290)
+        fig_cmp.update_layout(yaxis_title="RMSE (%/tahun)", margin=dict(l=20, r=20, t=55, b=35))
         st.plotly_chart(fig_cmp, width="stretch")
 
 
@@ -145,8 +153,8 @@ def _render_feature_selection_and_isolation(metrics: dict, isolation: dict) -> N
                     )
                 ]
             )
-            apply_chart_theme(fig_p, title="Korelasi Pearson fitur terhadap Target_PLR (kuning = lolos RFECV)", height=310)
-            fig_p.update_layout(xaxis_title="Koefisien korelasi Pearson (r)", margin=dict(l=20, r=20, t=45, b=25))
+            apply_chart_theme(fig_p, title="Korelasi fitur terhadap PLR", height=310)
+            fig_p.update_layout(xaxis_title="Koefisien korelasi Pearson (r)", margin=dict(l=20, r=20, t=55, b=25))
             st.plotly_chart(fig_p, width="stretch")
         st.caption(f"Fitur terpilih RFECV (70% train only): {', '.join(selected)}")
 
@@ -234,9 +242,9 @@ def _render_faiman_and_arrhenius_section(result: dict) -> None:
                     go.Bar(x=df["timestamp"], y=df["Delta_T_Faiman"], name="Kenaikan termal ΔT (°C)", marker_color="#FFD43B", opacity=0.35),
                     secondary_y=True,
                 )
-            apply_chart_theme(fig_faiman_ts, title="Bagaimana suhu modul Faiman (Tm) naik di atas suhu udara (Ta)?", height=350)
+            apply_chart_theme(fig_faiman_ts, title="Suhu ambien dan modul", height=350)
             fig_faiman_ts.update_layout(
-                margin=dict(l=20, r=20, t=45, b=25),
+                margin=dict(l=20, r=20, t=55, b=25),
                 legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
             )
             fig_faiman_ts.update_yaxes(title_text="Suhu (°C)", secondary_y=False)
@@ -264,7 +272,7 @@ def _render_faiman_and_arrhenius_section(result: dict) -> None:
                     )
                 ]
             )
-            apply_chart_theme(fig_faiman_sc, title="Bagaimana GHI dan kecepatan angin memengaruhi ΔT modul Faiman?", height=350)
+            apply_chart_theme(fig_faiman_sc, title="Kenaikan suhu vs radiasi surya", height=350)
             fig_faiman_sc.update_layout(xaxis_title="GHI (W/m²)", yaxis_title="ΔT = Tm - Ta (°C)", hovermode="closest")
             st.plotly_chart(fig_faiman_sc, width="stretch")
 
@@ -273,9 +281,7 @@ def _render_faiman_and_arrhenius_section(result: dict) -> None:
         a_val = pp.get("freq_factor_a", 1.25e7)
         p_exp = pp.get("uv_exponent_p", 1.0)
         q_exp = pp.get("rh_exponent_q", 0.5)
-        st.latex(
-            rf"k = A \cdot (D_{{UV}})^{{{p_exp}}} \cdot (RH_{{eff}})^{{{q_exp}}} \cdot \exp\left(\frac{{-E_a}}{{k_B \cdot (T_m + 273.15)}}\right) \quad (E_a = {ea}\ \text{{eV}},\ A = {a_val:.2e}\ \text{{%/thn}})"
-        )
+        st.latex(_format_arrhenius_equation(ea, a_val, p_exp, q_exp))
 
         arr_curve = result.get("arrhenius_curve", {})
         daytime_df = df[df["UV_B"] > 0].copy() if "UV_B" in df.columns else df.copy()
@@ -334,7 +340,7 @@ def _render_faiman_and_arrhenius_section(result: dict) -> None:
                 )
             apply_chart_theme(
                 fig_arr_exp,
-                title="Mengapa laju degradasi k meningkat eksponensial terhadap Tm Faiman?",
+                title="Laju degradasi vs suhu modul",
                 height=370,
             )
             fig_arr_exp.update_layout(
@@ -375,7 +381,7 @@ def _render_faiman_and_arrhenius_section(result: dict) -> None:
                 )
             apply_chart_theme(
                 fig_arr_lin,
-                title="Apakah ln(k_termal) berbanding lurus negatif terhadap 1000/Tm(K)?",
+                title="Hubungan Arrhenius terlinearisasi",
                 height=370,
             )
             fig_arr_lin.update_layout(
@@ -410,11 +416,11 @@ def _render_faiman_and_arrhenius_section(result: dict) -> None:
             )
         apply_chart_theme(
             fig_arr_ts,
-            title="Bagaimana laju degradasi k dan dosis UV kumulatif berubah sepanjang waktu?",
+            title="Laju degradasi dan dosis UV",
             height=320,
         )
         fig_arr_ts.update_layout(
-            margin=dict(l=20, r=20, t=45, b=25),
+            margin=dict(l=20, r=20, t=55, b=25),
             legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
         )
         fig_arr_ts.update_yaxes(title_text="Laju degradasi k (%/tahun)", secondary_y=False)
@@ -486,10 +492,11 @@ def _render_diagnostics(result: dict) -> None:
             go.Histogram2dContour(
                 x=valid_climate["GHI"],
                 y=valid_climate["Ta"],
-                colorscale="YlOrRd",
-                ncontours=14,
-                colorbar=dict(title="Densitas"),
-                name="Kepadatan",
+                colorscale="Viridis",
+                ncontours=18,
+                contours=dict(coloring="fill", showlines=False),
+                colorbar=dict(title="Sampel", thickness=10, len=0.8),
+                name="Kepadatan sampel",
             )
         )
         fig_hex.add_trace(
@@ -497,11 +504,17 @@ def _render_diagnostics(result: dict) -> None:
                 x=valid_climate["GHI"],
                 y=valid_climate["Ta"],
                 mode="markers",
-                marker=dict(size=4, color="#38bdf8", opacity=0.45),
-                name="Titik observasi",
+                marker=dict(
+                    size=6,
+                    color="#F8FAFC",
+                    opacity=0.62,
+                    line=dict(width=0.8, color="#38BDF8"),
+                ),
+                name="Sampel observasi",
+                hovertemplate="GHI: %{x:.1f} W/m²<br>Suhu: %{y:.1f} °C<extra></extra>",
             )
         )
-        apply_chart_theme(fig_hex, title="Kepadatan kombinasi GHI dan suhu udara ambien (Ta)", height=350)
+        apply_chart_theme(fig_hex, title="Kepadatan radiasi dan suhu", height=350)
         fig_hex.update_layout(
             xaxis_title="Global Horizontal Irradiance (W/m²)",
             yaxis_title="Suhu udara ambien (°C)",
@@ -540,7 +553,7 @@ def _render_diagnostics(result: dict) -> None:
                 fig_res.add_trace(
                     go.Scatter(x=xs, y=gauss, mode="lines", name="Kurva Gaussian", line=dict(color="#38bdf8", width=2))
                 )
-            apply_chart_theme(fig_res, title="Distribusi residual error (Actual - Predicted) dibanding kurva normal", height=340)
+            apply_chart_theme(fig_res, title="Distribusi galat model", height=340)
             fig_res.update_layout(xaxis_title="Residual error (%/tahun)", yaxis_title="Frekuensi")
             st.plotly_chart(fig_res, width="stretch")
 
@@ -566,7 +579,7 @@ def _render_diagnostics(result: dict) -> None:
                     line=dict(color="#FFD43B", dash="dash"),
                 )
             )
-            apply_chart_theme(fig_scatter, title="Seberapa dekat Predicted PLR terhadap Actual PLR?", height=340)
+            apply_chart_theme(fig_scatter, title="Prediksi vs aktual — holdout", height=340)
             fig_scatter.update_layout(
                 xaxis_title="Actual PLR (%/tahun)",
                 yaxis_title="Predicted PLR (%/tahun)",
@@ -680,13 +693,13 @@ def render_training_step() -> None:
                 )
             ]
         )
-        apply_chart_theme(fig_loss, title="Penurunan RMSE sub-validasi XGBoost selama iterasi pelatihan", height=290)
-        fig_loss.update_layout(xaxis_title="Sampel iterasi pelatihan", yaxis_title="RMSE")
+        apply_chart_theme(fig_loss, title="RMSE validasi XGBoost", height=290)
+        fig_loss.update_layout(xaxis_title="Iterasi boosting", yaxis_title="RMSE")
         st.plotly_chart(fig_loss, width="stretch")
 
     _render_faiman_and_arrhenius_section(result)
     _render_diagnostics(result)
 
-    if st.button("Lanjut ke Step 5: Hasil preskriptif dan 3D SHJ", type="primary"):
+    if st.button("Hasil Analisis", type="primary"):
         st.session_state.active_menu = "prescriptive"
         st.rerun()
